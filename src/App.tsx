@@ -1,0 +1,139 @@
+import { useEffect, useMemo, useState } from 'react'
+import { localStorageKV, Repo } from './core/repo'
+import { cacheKey, createStorage, defaultSettings, isDesktop, loadSettings, saveSettings, type Settings } from './platform'
+import { LeadDetail } from './ui/LeadDetail'
+import { LeadForm } from './ui/LeadForm'
+import { LeadList } from './ui/LeadList'
+import { Nav } from './ui/Nav'
+import { Overview } from './ui/Overview'
+import { RepoProvider, ToastProvider } from './ui/Providers'
+import { useRepo, useRoute } from './ui/store'
+
+const AUTO_SYNC_MS = 60_000
+
+export default function App() {
+  const [settings, setSettings] = useState<Settings | null>(loadSettings)
+  const save = (s: Settings) => {
+    saveSettings(s)
+    setSettings(s)
+    window.location.hash = '#/'
+  }
+  if (!settings) return <SettingsForm onSave={save} />
+  return <Main key={cacheKey(settings)} settings={settings} onSettings={save} />
+}
+
+function Main({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
+  const repo = useMemo(
+    () => new Repo(createStorage(settings), settings.user, localStorageKV, { cacheKey: cacheKey(settings) }),
+    [settings],
+  )
+
+  useEffect(() => {
+    void repo.sync()
+    const timer = setInterval(() => void repo.sync(), AUTO_SYNC_MS)
+    const onFocus = () => void repo.sync()
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('online', onFocus)
+    // Lokální změnu odešleme chvíli po uložení, ať se drobné úpravy spojí do jednoho zápisu.
+    let debounce: ReturnType<typeof setTimeout> | undefined
+    let lastPending = repo.pendingCount
+    const unsub = repo.subscribe(() => {
+      if (repo.pendingCount > lastPending) {
+        clearTimeout(debounce)
+        debounce = setTimeout(() => void repo.sync(), 1500)
+      }
+      lastPending = repo.pendingCount
+    })
+    return () => {
+      clearInterval(timer)
+      clearTimeout(debounce)
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('online', onFocus)
+      unsub()
+    }
+  }, [repo])
+
+  return (
+    <RepoProvider repo={repo}>
+      <ToastProvider>
+        <Routes settings={settings} onSettings={onSettings} />
+      </ToastProvider>
+    </RepoProvider>
+  )
+}
+
+function Routes({ settings, onSettings }: { settings: Settings; onSettings: (s: Settings) => void }) {
+  const [page, id] = useRoute()
+  const repo = useRepo()
+  let body
+  if (page === 'leady') body = <LeadList />
+  else if (page === 'lead' && id) body = <LeadDetail id={id} />
+  else if (page === 'novy') body = <LeadForm key="new" />
+  else if (page === 'upravit' && id) body = <LeadForm key={id} id={id} />
+  else if (page === 'nastaveni') body = <SettingsForm initial={settings} onSave={onSettings} embedded />
+  else body = <Overview />
+  const active = page === 'lead' || page === 'upravit' ? 'leady' : (page ?? '')
+  return (
+    <>
+      <Nav active={active} />
+      <main className="wrap" id="main" tabIndex={-1}>
+        {repo.status === 'offline' && (
+          <p className="pill offline" style={{ display: 'inline-block', marginTop: 24 }}>
+            Bez připojení k O disku. Změny se uloží, až bude dostupný.
+          </p>
+        )}
+        {body}
+      </main>
+    </>
+  )
+}
+
+function SettingsForm({
+  initial,
+  onSave,
+  embedded,
+}: {
+  initial?: Settings
+  onSave: (s: Settings) => void
+  embedded?: boolean
+}) {
+  const [s, setS] = useState<Settings>(initial ?? { user: '', dataDir: '' })
+  useEffect(() => {
+    if (!initial) void defaultSettings().then((d) => setS((cur) => ({ user: cur.user || d.user, dataDir: cur.dataDir || d.dataDir })))
+  }, [initial])
+  const ok = s.user.trim().length > 1 && (!isDesktop || s.dataDir.trim())
+  return (
+    <form
+      className={`card glass setup${embedded ? '' : ' r'}`}
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (ok) onSave({ user: s.user.trim(), dataDir: s.dataDir.trim() })
+      }}
+    >
+      <h1 className="h4">{embedded ? 'Nastavení' : 'Leady AK Třinec'}</h1>
+      <div className="form" style={{ gridTemplateColumns: 'minmax(0,1fr)', marginTop: 24 }}>
+        <div>
+          <label htmlFor="su">Vaše jméno</label>
+          <input className="f" id="su" value={s.user} onChange={(e) => setS({ ...s, user: e.target.value })} placeholder="Jan Novák" autoFocus />
+        </div>
+        {isDesktop && (
+          <div>
+            <label htmlFor="sd">Složka dat na O disku</label>
+            <input className="f mono" id="sd" value={s.dataDir} onChange={(e) => setS({ ...s, dataDir: e.target.value })} />
+          </div>
+        )}
+        {!isDesktop && <p className="c4" style={{ margin: 0 }}>Zkušební režim v prohlížeči: data zůstávají jen v tomto prohlížeči.</p>}
+        <div className="row-actions">
+          <button className="btn" disabled={!ok}>
+            {embedded ? 'Uložit' : 'Začít'}
+          </button>
+          {embedded && (
+            <a className="btn g" href="#/">
+              Zpět
+            </a>
+          )}
+        </div>
+      </div>
+    </form>
+  )
+}
