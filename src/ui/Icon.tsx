@@ -7,6 +7,12 @@ const P = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  cam: (
+    <>
+      <path d="M4 7.5h3l1.5-2.5h7L17 7.5h3V19H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />

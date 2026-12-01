@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { localStorageKV, Repo } from './core/repo'
 import { cacheKey, createStorage, defaultSettings, isDesktop, loadSettings, saveSettings, type Settings } from './platform'
 import { LeadDetail } from './ui/LeadDetail'
@@ -6,6 +7,7 @@ import { LeadForm } from './ui/LeadForm'
 import { LeadList } from './ui/LeadList'
 import { Nav } from './ui/Nav'
 import { Overview } from './ui/Overview'
+import { ScanPage } from './ui/ScanPage'
 import { RepoProvider, ToastProvider } from './ui/Providers'
 import { useRepo, useRoute } from './ui/store'
 
@@ -69,6 +71,7 @@ function Routes({ settings, onSettings }: { settings: Settings; onSettings: (s: 
   if (page === 'leady') body = <LeadList />
   else if (page === 'lead' && id) body = <LeadDetail id={id} />
   else if (page === 'novy') body = <LeadForm key="new" />
+  else if (page === 'sken') body = <ScanPage />
   else if (page === 'upravit' && id) body = <LeadForm key={id} id={id} />
   else if (page === 'nastaveni') body = <SettingsForm initial={settings} onSave={onSettings} embedded />
   else body = <Overview />
@@ -123,6 +126,7 @@ function SettingsForm({
           </div>
         )}
         {!isDesktop && <p className="c4" style={{ margin: 0 }}>Zkušební režim v prohlížeči: data zůstávají jen v tomto prohlížeči.</p>}
+        {embedded && <ClaudeConnector user={s.user} dataDir={s.dataDir} />}
         <div className="row-actions">
           <button className="btn" disabled={!ok}>
             {embedded ? 'Uložit' : 'Začít'}
@@ -135,5 +139,41 @@ function SettingsForm({
         </div>
       </div>
     </form>
+  )
+}
+
+/** Návod na připojení Claude Desktop přes lokální konektor (stejná aplikace s parametrem --mcp). */
+function ClaudeConnector({ user, dataDir }: { user: string; dataDir: string }) {
+  const [exe, setExe] = useState('O:\\CRM\\App\\AK Leady.exe')
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (isDesktop) void invoke<string>('exe_path').then(setExe)
+  }, [])
+  const config = JSON.stringify(
+    { mcpServers: { 'ak-leady': { command: exe, args: ['--mcp', '--user', user.trim(), ...(dataDir ? ['--data', dataDir] : [])] } } },
+    null,
+    2,
+  )
+  return (
+    <div>
+      <label>Konektor pro Claude Desktop</label>
+      <p className="b6" style={{ margin: '0 0 8px' }}>
+        V Claude Desktop otevřete Nastavení → Vývojář → Upravit konfiguraci a vložte text níže (jiné servery v souboru ponechte). Po restartu Claude umí hledat leady, založit lead z fotky vizitky a uložit rešerši.
+      </p>
+      <textarea className="f mono" readOnly value={config} style={{ minHeight: 160, fontSize: 12 }} />
+      <button
+        type="button"
+        className="btn g sm"
+        style={{ marginTop: 8 }}
+        onClick={() =>
+          void navigator.clipboard.writeText(config).then(
+            () => setCopied(true),
+            () => setCopied(false),
+          )
+        }
+      >
+        {copied ? 'Zkopírováno' : 'Zkopírovat'}
+      </button>
+    </div>
   )
 }

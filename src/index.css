@@ -130,7 +130,7 @@ textarea.f{resize:vertical;min-height:96px}
 select.f{appearance:auto}
 .warnbox{grid-column:1/-1;padding:12px 16px;border-radius:16px;background:var(--warnbg);color:var(--ink);font:400 14px/20px "Geist Variable"}
 .warnbox a{color:var(--warn);font-weight:600}
-.setup{max-width:520px;margin:12vh auto 0;padding:32px}
+.setup{max-width:640px;margin:12vh auto 0;padding:32px}
 .setup .h4{margin-bottom:8px}
 .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .ev .del{opacity:0;margin-left:8px;border:0;background:none;color:var(--ink3);cursor:pointer;font:500 12px/16px "Geist Variable"}

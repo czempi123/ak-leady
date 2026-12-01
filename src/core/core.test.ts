@@ -202,3 +202,49 @@ describe('iniciály', () => {
     expect(initials('')).toBe('?')
   })
 })
+
+describe('sken vizitek', () => {
+  it('přečte pole vizitek z odpovědi AI', async () => {
+    const { parseScanResponse } = await import('./scan')
+    const answer = 'Tady jsou údaje:\n```json\n[{"name":"Ing. Martin Szotkowski","role":"obchodní ředitel","firm":"Třinecká automatizace s.r.o.","ico":"045 12 378","tel":"+420 555 818 202"},{"jméno":"Jana Nová","Company":"Beta a.s.","phone":"603 111 222"},{"poznámka":"nic"}]\n```'
+    const r = parseScanResponse(answer)
+    expect(r).toHaveLength(2)
+    expect(r[0]).toMatchObject({ name: 'Ing. Martin Szotkowski', ico: '04512378', tel: '+420 555 818 202' })
+    expect(r[1]).toMatchObject({ name: 'Jana Nová', firm: 'Beta a.s.', tel: '603 111 222' })
+  })
+
+  it('zvládne jeden objekt bez bloku i vCard', async () => {
+    const { parseScanResponse } = await import('./scan')
+    expect(parseScanResponse('{"name":"A B","email":"a@b.cz"}')).toEqual([{ name: 'A B', email: 'a@b.cz' }])
+    const vcf = 'BEGIN:VCARD\nVERSION:3.0\nFN:Petr Malý\nORG:Gama s.r.o.;Obchod\nTEL;TYPE=CELL:+420 777 000 111\nEND:VCARD'
+    expect(parseScanResponse(vcf)).toEqual([{ name: 'Petr Malý', firm: 'Gama s.r.o.', tel: '+420 777 000 111' }])
+    expect(parseScanResponse('Nevidím žádnou vizitku.')).toEqual([])
+  })
+})
+
+describe('ARES', () => {
+  it('kontrolní součet IČO', async () => {
+    const { validIco } = await import('./ares')
+    expect(validIco('00006947')).toBe(true) // Ministerstvo financí
+    expect(validIco('27074358')).toBe(true)
+    expect(validIco('27074359')).toBe(false)
+    expect(validIco('123')).toBe(false)
+  })
+
+  it('dohledá firmu podle IČO a názvu', async () => {
+    const { aresByIco, aresSearch } = await import('./ares')
+    const calls: string[] = []
+    const http = async (req: { method: string; url: string; body?: string }) => {
+      calls.push(`${req.method} ${req.url}`)
+      if (req.url.endsWith('/00006947'))
+        return { status: 200, body: JSON.stringify({ ico: '00006947', obchodniJmeno: 'Ministerstvo financí', sidlo: { textovaAdresa: 'Letenská 525/15, Praha 1' } }) }
+      if (req.url.endsWith('/vyhledat'))
+        return { status: 200, body: JSON.stringify({ pocetCelkem: 1, ekonomickeSubjekty: [{ ico: '27074358', obchodniJmeno: 'Alfa s.r.o.', sidlo: {} }] }) }
+      return { status: 404, body: '' }
+    }
+    expect(await aresByIco(http, '6947')).toEqual({ ico: '00006947', firm: 'Ministerstvo financí', address: 'Letenská 525/15, Praha 1' })
+    expect(await aresByIco(http, '11111111')).toBeNull() // neplatné IČO se ani neposílá
+    expect(await aresSearch(http, 'Alfa')).toEqual([{ ico: '27074358', firm: 'Alfa s.r.o.', address: '' }])
+    expect(calls).toHaveLength(2)
+  })
+})

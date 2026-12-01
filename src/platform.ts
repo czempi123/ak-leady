@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { HttpFn, HttpResponse } from './core/ares'
 import { buildIcs, icsFileName, type CalendarItem } from './core/ics'
 import { BrowserStorage, groupByFile, parseLines, toLines, userDir, type JournalStorage } from './core/storage'
 import type { ChangeEvent } from './core/types'
@@ -82,4 +83,11 @@ export async function openCalendarItem(item: CalendarItem): Promise<void> {
 export async function openUrl(url: string): Promise<void> {
   if (isDesktop) await invoke('open_url', { url })
   else window.open(url, '_blank', 'noopener')
+}
+
+/** HTTPS požadavek (ARES). Na desktopu přes Rust, v prohlížeči přes fetch. */
+export const http: HttpFn = async (req) => {
+  if (isDesktop) return invoke<HttpResponse>('http_request', { method: req.method, url: req.url, headers: req.headers ?? [], body: req.body ?? null })
+  const res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body })
+  return { status: res.status, body: await res.text() }
 }
