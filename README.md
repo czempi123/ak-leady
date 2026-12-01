@@ -30,6 +30,10 @@ O:\CRM\
 - Kontrola duplicit při zadávání (email, telefon, jméno ve firmě, IČO).
 - AI rešerše: zvolíte AI (ChatGPT, Claude, Gemini, Mistral nebo jinou) a které údaje se pošlou. Poznámky, historie a kontakty se neposílají nikdy. Výsledek se vloží zpět k leadu.
 
+## Vyzkoušení v prohlížeči
+
+Ukázka běží na https://czempi123.github.io/ak-leady/. Data se ukládají jen do vašeho prohlížeče, na O disk ani nikam jinam neodcházejí.
+
 ## Instalace v kanceláři
 
 1. Stáhněte `AK Leady.exe` z posledního sestavení (GitHub, záložka Actions, artefakt `ak-leady-windows`).

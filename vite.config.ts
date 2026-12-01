@@ -6,5 +6,7 @@ export default defineConfig({
   // Tauri potřebuje pevný port a nechce mazat terminál.
   clearScreen: false,
   server: { port: 5173, strictPort: true },
+  // Relativní cesty: stejný build funguje v desktopu i na GitHub Pages (/ak-leady/).
+  base: './',
   build: { target: 'es2022' },
 })
