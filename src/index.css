@@ -180,3 +180,9 @@ textarea.mono{font:500 12px/18px "Geist Mono Variable",monospace}
   .dl dd{margin-bottom:8px}
   table td,table th{padding-left:8px;padding-right:8px}
 }
+
+/* Most pro mobily: adresa a PIN */
+.bridge { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 14px 16px; border-radius: 14px; background: var(--accbg); border: 1px solid var(--edge); }
+.bridge > div { display: grid; gap: 4px; min-width: 0; }
+.bridge strong { font-size: 18px; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .bridge { grid-template-columns: minmax(0, 1fr); } }
