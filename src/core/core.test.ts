@@ -248,3 +248,20 @@ describe('ARES', () => {
     expect(calls).toHaveLength(2)
   })
 })
+
+describe('ukázková data', () => {
+  it('vloží a zase odstraní jen ukázková data', async () => {
+    const { insertSamples, deleteLeads, SAMPLE_TAG } = await import('./sample')
+    const r = new Repo(new MemoryStorage(), 'Eva', new MemoryKV(), { newId: ids })
+    const mine = r.createLead({ name: 'Skutečný klient' })
+    const n = insertSamples(r, '2026-12-01')
+    expect(r.leads()).toHaveLength(n + 1)
+    expect(r.leads().filter((l) => l.tags.includes(SAMPLE_TAG))).toHaveLength(n)
+    expect(r.interactions().length).toBeGreaterThan(n)
+    expect(deleteLeads(r, true)).toBe(n)
+    expect(r.leads().map((l) => l.id)).toEqual([mine])
+    expect(r.interactions()).toHaveLength(0)
+    expect(deleteLeads(r, false)).toBe(1)
+    expect(r.leads()).toHaveLength(0)
+  })
+})

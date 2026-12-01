@@ -93,12 +93,12 @@ function NextStep({ lead }: { lead: Lead }) {
 
   if (edit) {
     return (
-      <form className="next" onSubmit={save} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 8 }}>
+      <form className="next nextedit" onSubmit={save}>
         <span className="c4">Další krok</span>
         <input className="f" value={draft.next} onChange={(e) => setDraft({ ...draft, next: e.target.value })} placeholder="Například zavolat kvůli nabídce" aria-label="Další krok" autoFocus />
         <div className="row-actions">
-          <input className="f" style={{ width: 'auto' }} type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} aria-label="Termín" />
-          <input className="f" style={{ width: 'auto' }} type="time" value={draft.dueTime} onChange={(e) => setDraft({ ...draft, dueTime: e.target.value })} aria-label="Čas" />
+          <input className="f fit" type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} aria-label="Termín" />
+          <input className="f fit" type="time" value={draft.dueTime} onChange={(e) => setDraft({ ...draft, dueTime: e.target.value })} aria-label="Čas" />
           {[1, 7, 14].map((d) => (
             <button key={d} type="button" className="chip sm" onClick={() => setDraft({ ...draft, due: addDays(today, d) })}>
               {d === 1 ? 'zítra' : d === 7 ? 'za týden' : 'za 14 dní'}
@@ -145,7 +145,7 @@ function NextStep({ lead }: { lead: Lead }) {
         <div className="calp glass">
           <div className="row-actions">
             <label style={{ margin: 0 }}>Délka</label>
-            <select className="f" style={{ width: 'auto' }} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+            <select className="f fit" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
               {[15, 30, 60, 90].map((m) => (
                 <option key={m} value={m}>
                   {m} min
@@ -190,15 +190,15 @@ function History({ lead }: { lead: Lead }) {
       <h2 className="h6" style={{ marginTop: 32 }}>
         Historie kontaktu
       </h2>
-      <form className="addi" onSubmit={add} style={{ gridTemplateColumns: 'max-content minmax(0,1fr) max-content max-content' }}>
-        <select className="f" value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Kanál">
+      <form className="addi" onSubmit={add}>
+        <select className="f a-ch" value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Kanál">
           {CHANNELS.filter((c) => c !== 'Splněno').map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
-        <input className="f" value={text} onChange={(e) => setText(e.target.value)} placeholder="Co jsme probrali" aria-label="Poznámka" />
-        <input className="f" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Datum" />
-        <button className="btn g" disabled={!text.trim()}>
+        <input className="f a-tx" value={text} onChange={(e) => setText(e.target.value)} placeholder="Co jsme probrali" aria-label="Poznámka" />
+        <input className="f a-dt" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Datum" />
+        <button className="btn g a-bt" disabled={!text.trim()}>
           Zapsat
         </button>
       </form>
