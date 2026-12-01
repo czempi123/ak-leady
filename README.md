@@ -21,13 +21,16 @@ O:\CRM\
 - Změny se ukládají nejdřív lokálně. Na O disk odcházejí do dvou sekund, každou minutu, při návratu do okna a tlačítkem Synchronizovat. Bez O disku aplikace funguje dál a změny pošle, až bude disk dostupný.
 - Smazání je jen označení, nic se z deníku neodstraňuje.
 
-## Co umí verze 0.1
+## Co umí
 
 - Přehled: koho se dnes ozvat, co je po termínu, leady bez dalšího kroku, stav spolupráce.
 - Leady: hledání bez diakritiky, filtr podle stavu a „Moje“.
 - Detail: stav spolupráce, další krok s termínem a časem, „Hotovo“ zapíše splnění do historie a nabídne další krok, historie kontaktu.
 - Do kalendáře: Outlook (otevře termín s připomenutím 15 minut předem, časové pásmo Praha) a Google kalendář.
 - Kontrola duplicit při zadávání (email, telefon, jméno ve firmě, IČO).
+- Sken vizitek přes vlastní AI, bez API klíče: aplikace otevře ChatGPT, Claude nebo jinou AI se zadáním, do konverzace přetáhnete fotky vizitek (i více najednou) a odpověď vložíte zpět. Každou vizitku pak zkontrolujete a uložíte.
+- ARES: ověření IČO (včetně kontrolního součtu) a dohledání firmy podle názvu.
+- Konektor pro Claude Desktop: Claude umí hledat leady, založit lead třeba z fotky vizitky a uložit rešerši. Návod a text konfigurace jsou v Nastavení aplikace. Do AI jdou jen obchodní údaje, ne kontakty, poznámky ani historie.
 - AI rešerše: zvolíte AI (ChatGPT, Claude, Gemini, Mistral nebo jinou) a které údaje se pošlou. Poznámky, historie a kontakty se neposílají nikdy. Výsledek se vloží zpět k leadu.
 
 ## Vyzkoušení v prohlížeči
@@ -56,14 +59,13 @@ cd src-tauri && cargo test
 - `src/core` datová vrstva bez závislosti na UI: deníky, skládání stavu, synchronizace, kalendář, duplicity, zadání pro AI.
 - `src/ui` obrazovky (React).
 - `src/platform.ts` rozdíly mezi desktopem a prohlížečem.
-- `src-tauri` desktopová část v Rustu: čtení a zápis deníků na O disk, otevření .ics v Outlooku.
+- `src-tauri` desktopová část v Rustu: čtení a zápis deníků na O disk, otevření .ics v Outlooku, dotazy na ARES.
+- `src-tauri/src/mcp.rs` konektor pro Claude Desktop (`AK Leady.exe --mcp --user "Jméno"`), zapisuje do deníku uživatele stejně jako aplikace.
 
 Sestavení pro Windows dělá GitHub Actions (`.github/workflows/build.yml`) při každém push do `main`.
 
 ## Další kroky
 
-- Sken vizitky (fotka, AI vyčte údaje, ARES doplní firmu).
-- Doplnění firmy z ARES podle IČO.
 - Ranní souhrn a hlídání novinek u firem.
 - Záznam emailů do historie přes BCC adresu, šablony emailů.
 - Webová verze přes „most“ na PC v kanceláři (jen v síti kanceláře, mobil offline).

@@ -7,6 +7,7 @@ const LINKS: [string, string, IconName][] = [
   ['', 'Přehled', 'home'],
   ['leady', 'Leady', 'users'],
   ['novy', 'Nový lead', 'plus'],
+  ['sken', 'Sken vizitek', 'cam'],
 ]
 
 function time(ts: number): string {

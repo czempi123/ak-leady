@@ -68,6 +68,10 @@ export function Overview() {
             <Icon name="plus" />
             Nový lead
           </a>
+          <a className="btn g" href="#/sken">
+            <Icon name="cam" />
+            Sken vizitek
+          </a>
           <a className="btn g" href="#/leady">
             Všechny leady
           </a>

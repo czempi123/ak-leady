@@ -8,9 +8,11 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+pub mod mcp;
+
 /// Délky souborů při posledním čtení; nezměněné soubory se znovu nečtou.
 #[derive(Default)]
-struct ReadCache(Mutex<HashMap<PathBuf, u64>>);
+pub(crate) struct ReadCache(Mutex<HashMap<PathBuf, u64>>);
 
 /// Povolený název složky nebo souboru (žádné cesty, žádné "..").
 fn safe_name(s: &str) -> Result<&str, String> {
@@ -27,7 +29,7 @@ fn err(context: &str, path: &Path, e: std::io::Error) -> String {
 
 /// Přečte deníky všech uživatelů. Vrací obsah souborů, které se od minulého čtení změnily
 /// (nebo všech, když `full`). Chybějící složka dat znamená chybu, aby aplikace hlásila offline.
-fn read_journals(base: &Path, cache: &ReadCache, full: bool) -> Result<Vec<String>, String> {
+pub(crate) fn read_journals(base: &Path, cache: &ReadCache, full: bool) -> Result<Vec<String>, String> {
     let entries = fs::read_dir(base).map_err(|e| err("Nelze otevřít", base, e))?;
     let mut seen = cache.0.lock().map_err(|_| "Interní chyba".to_string())?;
     if full {
@@ -64,7 +66,7 @@ fn read_journals(base: &Path, cache: &ReadCache, full: bool) -> Result<Vec<Strin
 
 /// Připíše text na konec deníku jedním zápisem. Pokud předchozí zápis skončil uprostřed řádku
 /// (výpadek sítě), začne novým řádkem, aby se nové události nepřilepily k rozbitému řádku.
-fn append_journal(base: &Path, user_dir: &str, file: &str, text: &str) -> Result<(), String> {
+pub(crate) fn append_journal(base: &Path, user_dir: &str, file: &str, text: &str) -> Result<(), String> {
     let dir = base.join(safe_name(user_dir)?);
     if !file.ends_with(".jsonl") {
         return Err(format!("Neplatný soubor: {file}"));
@@ -107,6 +109,10 @@ fn journal_append(base: String, user_dir: String, file: String, text: String) ->
 /// Výchozí složka dat: aplikace běží z `...\CRM\App`, data jsou vedle v `...\CRM\_data`.
 #[tauri::command]
 fn default_data_dir() -> String {
+    data_dir_default()
+}
+
+pub(crate) fn data_dir_default() -> String {
     std::env::current_exe()
         .ok()
         .and_then(|exe| {
@@ -119,6 +125,12 @@ fn default_data_dir() -> String {
 }
 
 /// Jméno přihlášeného uživatele Windows, jako návrh při prvním spuštění.
+/// Cesta k aplikaci, pro nastavení konektoru v Claude Desktop.
+#[tauri::command]
+fn exe_path() -> String {
+    std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
 #[tauri::command]
 fn os_user() -> String {
     std::env::var("USERNAME").or_else(|_| std::env::var("USER")).unwrap_or_default()
@@ -146,6 +158,46 @@ fn open_url(url: String) -> Result<(), String> {
     tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
+#[derive(serde::Serialize)]
+struct HttpResponse {
+    status: u16,
+    body: String,
+}
+
+/// HTTPS požadavek (ARES). Jde přes desktopovou část, aby nevadila omezení prohlížeče (CORS).
+#[tauri::command]
+async fn http_request(
+    method: String,
+    url: String,
+    headers: Vec<(String, String)>,
+    body: Option<String>,
+) -> Result<HttpResponse, String> {
+    if !url.starts_with("https://") {
+        return Err("Povolené jsou jen adresy https".into());
+    }
+    let method = match method.as_str() {
+        "GET" => reqwest::Method::GET,
+        "POST" => reqwest::Method::POST,
+        _ => return Err(format!("Nepodporovaná metoda {method}")),
+    };
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(240))
+        .user_agent("ak-leady")
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut req = client.request(method, &url);
+    for (k, v) in headers {
+        req = req.header(k, v);
+    }
+    if let Some(b) = body {
+        req = req.body(b);
+    }
+    let res = req.send().await.map_err(|e| format!("Spojení selhalo: {e}"))?;
+    let status = res.status().as_u16();
+    let body = res.text().await.map_err(|e| e.to_string())?;
+    Ok(HttpResponse { status, body })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -157,7 +209,9 @@ pub fn run() {
             default_data_dir,
             os_user,
             open_ics,
-            open_url
+            open_url,
+            http_request,
+            exe_path
         ])
         .run(tauri::generate_context!())
         .expect("Aplikaci se nepodařilo spustit");
