@@ -194,3 +194,10 @@ textarea.mono{font:500 12px/18px "Geist Mono Variable",monospace}
 .digest-groups h3 { margin: 8px 0 4px; font-weight: 500; }
 .digest-groups h3 .mono { color: var(--ink3); margin-left: 4px; }
 .digest-news { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--edge); }
+
+/* Emaily */
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 20px; color: var(--ink2); cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--acc); flex: none; }
+.linkbtn { background: none; border: 0; padding: 8px 0; margin-top: 4px; font: 500 14px/20px "Geist Variable"; color: var(--acc); cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.paste-mail { margin-top: 12px; padding: 16px; border-radius: 14px; background: var(--glass); border: 1px solid var(--edge); }

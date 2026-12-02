@@ -186,6 +186,7 @@ export async function openCalendarItem(item: CalendarItem): Promise<void> {
 
 export async function openUrl(url: string): Promise<void> {
   if (isDesktop) await invoke('open_url', { url })
+  else if (url.startsWith('mailto:')) window.location.href = url
   else window.open(url, '_blank', 'noopener')
 }
 

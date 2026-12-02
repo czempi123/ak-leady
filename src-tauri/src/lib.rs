@@ -153,8 +153,9 @@ fn open_ics(file: String, content: String) -> Result<(), String> {
 /// Otevře odkaz v prohlížeči (jen https).
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
-    if !url.starts_with("https://") {
-        return Err("Povolené jsou jen odkazy https".into());
+    // https pro AI a weby, mailto pro nový email ve výchozím poštovním programu (Outlook).
+    if !url.starts_with("https://") && !url.starts_with("mailto:") {
+        return Err("Povolené jsou jen odkazy https a mailto".into());
     }
     tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string())
 }

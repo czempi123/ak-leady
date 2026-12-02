@@ -29,6 +29,8 @@ O:\CRM\
 - Leady: hledání bez diakritiky, filtr podle stavu a „Moje“.
 - Detail: stav spolupráce, další krok s termínem a časem, „Hotovo“ zapíše splnění do historie a nabídne další krok, historie kontaktu.
 - Do kalendáře: Outlook (otevře termín s připomenutím 15 minut předem, časové pásmo Praha) a Google kalendář.
+- Emaily ze šablon: poděkování za setkání, návrh schůzky, zaslání nabídky, připomenutí, pozvánka na akci nebo vlastní text. Doplní firmu, akci a oblasti zájmu, otevře nový email v Outlooku, zapíše ho do historie a naplánuje další krok.
+- Vložení emailu z Outlooku do historie: text přeposlaného emailu (od řádku Od:) se rozpozná včetně data, předmětu a směru (přijatý, odeslaný).
 - Kontrola duplicit při zadávání (email, telefon, jméno ve firmě, IČO).
 - Sken vizitek přes vlastní AI, bez API klíče: aplikace otevře ChatGPT, Claude nebo jinou AI se zadáním, do konverzace přetáhnete fotky vizitek (i více najednou) a odpověď vložíte zpět. Každou vizitku pak zkontrolujete a uložíte.
 - ARES: ověření IČO (včetně kontrolního součtu) a dohledání firmy podle názvu.
@@ -81,7 +83,7 @@ Sestavení pro Windows dělá GitHub Actions (`.github/workflows/build.yml`) př
 
 ## Další kroky
 
-- Záznam emailů do historie přes BCC adresu, šablony emailů.
+- Vlastní šablony emailů kanceláře.
 - Mobily i mimo kancelář (cloud nebo zabezpečený přístup zvenku).
 - Noční zálohy do `O:\CRM\Zalohy`, složky leadů v `O:\CRM\Leady`.
 - Kontrola střetu zájmů.
