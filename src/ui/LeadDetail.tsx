@@ -5,6 +5,7 @@ import { addDays, calendarItem, formatDate, initials, todayLocal } from '../core
 import { CHANNELS, STAGES, type Lead, type Stage } from '../core/types'
 import { openCalendarItem, openUrl } from '../platform'
 import { Icon } from './Icon'
+import { EmailCard, PasteEmail } from './EmailCard'
 import { DuePill } from './Overview'
 import { go, useRepo, useToast } from './store'
 
@@ -58,6 +59,7 @@ export function LeadDetail({ id }: { id: string }) {
           <History lead={lead} />
         </section>
         <div className="c4c" style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+          <EmailCard lead={lead} />
           <AiCard lead={lead} />
           <Contact lead={lead} />
         </div>
@@ -174,6 +176,7 @@ function History({ lead }: { lead: Lead }) {
   const [channel, setChannel] = useState('Telefon')
   const [text, setText] = useState('')
   const [date, setDate] = useState(today)
+  const [pasting, setPasting] = useState(false)
   const items = repo.interactions(lead.id)
 
   const add = (e: FormEvent) => {
@@ -202,6 +205,13 @@ function History({ lead }: { lead: Lead }) {
           Zapsat
         </button>
       </form>
+      {pasting ? (
+        <PasteEmail lead={lead} onDone={() => setPasting(false)} />
+      ) : (
+        <button type="button" className="linkbtn" onClick={() => setPasting(true)}>
+          Vložit email z Outlooku
+        </button>
+      )}
       <div className="tl">
         {items.map((i) => (
           <div className="ev" key={i.id}>
