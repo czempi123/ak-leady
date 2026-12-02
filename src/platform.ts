@@ -7,6 +7,69 @@ import type { ChangeEvent } from './core/types'
 /** Běží aplikace jako desktopová (Tauri), nebo v prohlížeči? */
 export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
+/**
+ * desktop: aplikace na PC s O diskem. bridge: prohlížeč (mobil) připojený přes most kanceláře.
+ * browser: zkušební režim, data jen v prohlížeči.
+ */
+export type Mode = 'desktop' | 'bridge' | 'browser'
+let mode: Mode = isDesktop ? 'desktop' : 'browser'
+export const getMode = (): Mode => mode
+
+/** Zjistí, jestli stránku obsluhuje most kanceláře. Volá se jednou před vykreslením. */
+export async function detectMode(): Promise<Mode> {
+  if (isDesktop) return mode
+  try {
+    const res = await fetch('api/ping', { cache: 'no-store' })
+    if (res.headers.get('X-AK-Leady') === '1') mode = 'bridge'
+  } catch {
+    /* žádný most, zkušební režim */
+  }
+  return mode
+}
+
+async function bridgeFetch(pin: string, path: string, body?: unknown): Promise<Response> {
+  const res = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'X-Pin': pin, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    const msg = ((await res.json().catch(() => ({}))) as { error?: string }).error
+    throw new Error(msg ?? `Most odpověděl ${res.status}`)
+  }
+  return res
+}
+
+/** Ověří PIN mostu. Vrací text chyby, nebo prázdný řetězec. */
+export async function checkBridgePin(pin: string): Promise<string> {
+  try {
+    await bridgeFetch(pin, 'api/ping')
+    return ''
+  } catch (e) {
+    return e instanceof Error ? e.message : 'Most není dostupný'
+  }
+}
+
+/** Deníky na O disku přes most kanceláře (mobil na Wi-Fi kanceláře). */
+export class BridgeStorage implements JournalStorage {
+  private pin: string
+  constructor(pin: string) {
+    this.pin = pin
+  }
+
+  async readAll(): Promise<ChangeEvent[]> {
+    const texts = (await (await bridgeFetch(this.pin, 'api/journal')).json()) as string[]
+    return texts.flatMap(parseLines)
+  }
+
+  async append(user: string, events: ChangeEvent[]): Promise<void> {
+    for (const [file, list] of groupByFile(events)) {
+      await bridgeFetch(this.pin, 'api/append', { userDir: userDir(user), file, text: toLines(list) })
+    }
+  }
+}
+
 /** Deníky na O disku přes desktopovou část (Rust). */
 export class DesktopStorage implements JournalStorage {
   private base: string
@@ -33,6 +96,8 @@ export class DesktopStorage implements JournalStorage {
 export interface Settings {
   user: string
   dataDir: string
+  /** PIN mostu kanceláře (jen v mobilu připojeném přes most). */
+  pin?: string
 }
 
 const SETTINGS_KEY = 'ak-leady:settings'
@@ -57,11 +122,50 @@ export async function defaultSettings(): Promise<Settings> {
 }
 
 export function createStorage(s: Settings): JournalStorage {
-  return isDesktop ? new DesktopStorage(s.dataDir) : new BrowserStorage()
+  if (mode === 'desktop') return new DesktopStorage(s.dataDir)
+  if (mode === 'bridge') return new BridgeStorage(s.pin ?? '')
+  return new BrowserStorage()
 }
 
 export function cacheKey(s: Settings): string {
-  return `ak-leady:cache:${userDir(s.user)}:${s.dataDir}`
+  return `ak-leady:cache:${userDir(s.user)}:${mode === 'bridge' ? 'most' : s.dataDir}`
+}
+
+/** Nastavení mostu na desktopu (uložené jen na tomto PC). */
+export interface BridgeConfig {
+  on: boolean
+  pin: string
+  port: number
+}
+const BRIDGE_KEY = 'ak-leady:bridge'
+
+export function loadBridgeConfig(): BridgeConfig {
+  try {
+    const c = JSON.parse(localStorage.getItem(BRIDGE_KEY) ?? 'null') as BridgeConfig | null
+    if (c && typeof c.port === 'number') return c
+  } catch {
+    /* výchozí */
+  }
+  return { on: false, pin: '', port: 8787 }
+}
+
+export function saveBridgeConfig(c: BridgeConfig): void {
+  localStorage.setItem(BRIDGE_KEY, JSON.stringify(c))
+}
+
+let bridgeUrl = ''
+/** Adresa běžícího mostu, nebo prázdný řetězec. */
+export const getBridgeUrl = () => bridgeUrl
+
+/** Spustí (nebo restartuje) most a vrátí adresu pro mobily. */
+export async function startBridge(c: BridgeConfig, dataDir: string): Promise<string> {
+  bridgeUrl = await invoke<string>('bridge_start', { port: c.port, pin: c.pin, base: dataDir })
+  return bridgeUrl
+}
+
+export async function stopBridge(): Promise<void> {
+  await invoke('bridge_stop')
+  bridgeUrl = ''
 }
 
 /** Otevře termín v Outlooku (desktop) nebo stáhne .ics (prohlížeč). */
@@ -85,9 +189,13 @@ export async function openUrl(url: string): Promise<void> {
   else window.open(url, '_blank', 'noopener')
 }
 
-/** HTTPS požadavek (ARES). Na desktopu přes Rust, v prohlížeči přes fetch. */
+/** HTTPS požadavek (ARES). Na desktopu přes Rust, v mobilu přes most, jinak přes fetch. */
 export const http: HttpFn = async (req) => {
   if (isDesktop) return invoke<HttpResponse>('http_request', { method: req.method, url: req.url, headers: req.headers ?? [], body: req.body ?? null })
+  if (mode === 'bridge') {
+    const pin = loadSettings()?.pin ?? ''
+    return (await (await bridgeFetch(pin, 'api/ares', { method: req.method, url: req.url, headers: req.headers ?? [], body: req.body ?? null })).json()) as HttpResponse
+  }
   const res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body })
   return { status: res.status, body: await res.text() }
 }

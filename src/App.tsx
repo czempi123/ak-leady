@@ -3,7 +3,23 @@ import { invoke } from '@tauri-apps/api/core'
 import { localStorageKV, Repo } from './core/repo'
 import { todayLocal } from './core/leads'
 import { deleteLeads, insertSamples, SAMPLE_TAG } from './core/sample'
-import { cacheKey, createStorage, defaultSettings, isDesktop, loadSettings, saveSettings, type Settings } from './platform'
+import {
+  cacheKey,
+  checkBridgePin,
+  createStorage,
+  defaultSettings,
+  getBridgeUrl,
+  getMode,
+  isDesktop,
+  loadBridgeConfig,
+  loadSettings,
+  saveBridgeConfig,
+  saveSettings,
+  startBridge,
+  stopBridge,
+  type BridgeConfig,
+  type Settings,
+} from './platform'
 import { LeadDetail } from './ui/LeadDetail'
 import { LeadForm } from './ui/LeadForm'
 import { LeadList } from './ui/LeadList'
@@ -31,6 +47,12 @@ function Main({ settings, onSettings }: { settings: Settings; onSettings: (s: Se
     () => new Repo(createStorage(settings), settings.user, localStorageKV, { cacheKey: cacheKey(settings) }),
     [settings],
   )
+
+  // Most pro mobily se na tomto PC spouští sám, pokud je zapnutý.
+  useEffect(() => {
+    const c = loadBridgeConfig()
+    if (isDesktop && c.on && !getBridgeUrl()) void startBridge(c, settings.dataDir).catch(() => undefined)
+  }, [settings.dataDir])
 
   useEffect(() => {
     void repo.sync()
@@ -84,7 +106,9 @@ function Routes({ settings, onSettings }: { settings: Settings; onSettings: (s: 
       <main className="wrap" id="main" tabIndex={-1}>
         {repo.status === 'offline' && (
           <p className="pill offline" style={{ display: 'inline-block', marginTop: 24 }}>
-            Bez připojení k O disku. Změny se uloží, až bude dostupný.
+            {getMode() === 'bridge'
+              ? 'Bez spojení s kanceláří. Jste na Wi-Fi kanceláře? Změny se uloží, až bude spojení zpět.'
+              : 'Bez připojení k O disku. Změny se uloží, až bude dostupný.'}
           </p>
         )}
         {body}
@@ -102,17 +126,29 @@ function SettingsForm({
   onSave: (s: Settings) => void
   embedded?: boolean
 }) {
+  const mode = getMode()
   const [s, setS] = useState<Settings>(initial ?? { user: '', dataDir: '' })
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   useEffect(() => {
-    if (!initial) void defaultSettings().then((d) => setS((cur) => ({ user: cur.user || d.user, dataDir: cur.dataDir || d.dataDir })))
+    if (!initial) void defaultSettings().then((d) => setS((cur) => ({ ...cur, user: cur.user || d.user, dataDir: cur.dataDir || d.dataDir })))
   }, [initial])
-  const ok = s.user.trim().length > 1 && (!isDesktop || s.dataDir.trim())
+  const ok = s.user.trim().length > 1 && (mode !== 'desktop' || s.dataDir.trim()) && (mode !== 'bridge' || (s.pin ?? '').trim())
   return (
     <form
       className={`card glass setup${embedded ? '' : ' r'}`}
       onSubmit={(e) => {
         e.preventDefault()
-        if (ok) onSave({ user: s.user.trim(), dataDir: s.dataDir.trim() })
+        if (!ok || busy) return
+        const next: Settings = { user: s.user.trim(), dataDir: s.dataDir.trim(), ...(mode === 'bridge' ? { pin: (s.pin ?? '').trim() } : {}) }
+        if (mode !== 'bridge') return onSave(next)
+        setBusy(true)
+        setError('')
+        void checkBridgePin(next.pin ?? '').then((msg) => {
+          setBusy(false)
+          if (msg) setError(msg)
+          else onSave(next)
+        })
       }}
     >
       <h1 className="h4">{embedded ? 'Nastavení' : 'Leady AK Třinec'}</h1>
@@ -121,18 +157,35 @@ function SettingsForm({
           <label htmlFor="su">Vaše jméno</label>
           <input className="f" id="su" value={s.user} onChange={(e) => setS({ ...s, user: e.target.value })} placeholder="Jan Novák" autoFocus />
         </div>
-        {isDesktop && (
+        {mode === 'desktop' && (
           <div>
             <label htmlFor="sd">Složka dat na O disku</label>
             <input className="f mono" id="sd" value={s.dataDir} onChange={(e) => setS({ ...s, dataDir: e.target.value })} />
           </div>
         )}
-        {!isDesktop && <p className="c4" style={{ margin: 0 }}>Zkušební režim v prohlížeči: data zůstávají jen v tomto prohlížeči.</p>}
-        {embedded && <ClaudeConnector user={s.user} dataDir={s.dataDir} />}
+        {mode === 'bridge' && (
+          <div>
+            <label htmlFor="sp">PIN kanceláře</label>
+            <input
+              className="f mono"
+              id="sp"
+              type="password"
+              inputMode="numeric"
+              autoComplete="current-password"
+              value={s.pin ?? ''}
+              onChange={(e) => setS({ ...s, pin: e.target.value })}
+            />
+            <p className="b6" style={{ margin: '8px 0 0' }}>PIN najdete v aplikaci na počítači v Nastavení, část Mobily.</p>
+          </div>
+        )}
+        {mode === 'browser' && <p className="c4" style={{ margin: 0 }}>Zkušební režim v prohlížeči: data zůstávají jen v tomto prohlížeči.</p>}
+        {error && <div className="err">{error}</div>}
+        {embedded && mode === 'desktop' && <BridgeSettings dataDir={s.dataDir} />}
+        {embedded && mode === 'desktop' && <ClaudeConnector user={s.user} dataDir={s.dataDir} />}
         {embedded && <DataTools />}
         <div className="row-actions">
-          <button className="btn" disabled={!ok}>
-            {embedded ? 'Uložit' : 'Začít'}
+          <button className="btn" disabled={!ok || busy}>
+            {busy ? 'Ověřuji PIN…' : embedded ? 'Uložit' : 'Začít'}
           </button>
           {embedded && (
             <a className="btn g" href="#/">
@@ -142,6 +195,73 @@ function SettingsForm({
         </div>
       </div>
     </form>
+  )
+}
+
+function randomPin(): string {
+  const a = new Uint32Array(1)
+  crypto.getRandomValues(a)
+  return String(a[0] % 1_000_000).padStart(6, '0')
+}
+
+/** Most pro mobily: tento počítač zpřístupní aplikaci telefonům na Wi-Fi kanceláře. */
+function BridgeSettings({ dataDir }: { dataDir: string }) {
+  const [c, setC] = useState<BridgeConfig>(loadBridgeConfig)
+  const [url, setUrl] = useState(getBridgeUrl)
+  const [error, setError] = useState('')
+  const apply = async (next: BridgeConfig) => {
+    setError('')
+    try {
+      if (next.on) setUrl(await startBridge(next, dataDir))
+      else {
+        await stopBridge()
+        setUrl('')
+      }
+      saveBridgeConfig(next)
+      setC(next)
+    } catch (e) {
+      setError(String(e))
+    }
+  }
+  return (
+    <div>
+      <label>Mobily</label>
+      <p className="b6" style={{ margin: '0 0 8px' }}>
+        Tento počítač může zpřístupnit leady telefonům na Wi-Fi kanceláře. Funguje jen v kanceláři a jen dokud je tento počítač zapnutý s otevřenou aplikací.
+      </p>
+      {c.on ? (
+        <>
+          <div className="bridge">
+            <div>
+              <span className="c4">Adresa pro telefon</span>
+              <strong className="mono">{url || 'spouštím…'}</strong>
+            </div>
+            <div>
+              <span className="c4">PIN</span>
+              <strong className="mono">{c.pin}</strong>
+            </div>
+          </div>
+          <p className="b6" style={{ margin: '8px 0' }}>
+            Adresu otevřete v telefonu, zadejte jméno a PIN a přidejte si stránku na plochu. Pokud se Windows zeptá na bránu firewall, povolte privátní sítě.
+          </p>
+          <div className="row-actions">
+            <button type="button" className="btn g sm" onClick={() => void apply({ ...c, pin: randomPin() })}>
+              Nový PIN
+            </button>
+            <button type="button" className="btn g sm" onClick={() => void apply({ ...c, on: false })}>
+              Vypnout
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="row-actions">
+          <button type="button" className="btn g sm" onClick={() => void apply({ ...c, on: true, pin: c.pin || randomPin() })}>
+            Zapnout pro mobily
+          </button>
+        </div>
+      )}
+      {error && <div className="err">{error}</div>}
+    </div>
   )
 }
 
@@ -209,7 +329,7 @@ function DataTools() {
           {confirm ? (
             <>
               <span className="b6" style={{ color: 'var(--warn)' }}>
-                {isDesktop
+                {getMode() !== 'browser'
                   ? `Smaže všech ${total} kontaktů pro celou kancelář, nejen pro vás.`
                   : `Smaže všech ${total} kontaktů v tomto prohlížeči.`}
               </span>

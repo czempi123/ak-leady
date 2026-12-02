@@ -8,6 +8,7 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+pub mod bridge;
 pub mod mcp;
 
 /// Délky souborů při posledním čtení; nezměněné soubory se znovu nečtou.
@@ -203,6 +204,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(ReadCache::default())
+        .manage(bridge::Bridge::default())
         .invoke_handler(tauri::generate_handler![
             journal_read,
             journal_append,
@@ -211,7 +213,9 @@ pub fn run() {
             open_ics,
             open_url,
             http_request,
-            exe_path
+            exe_path,
+            bridge::bridge_start,
+            bridge::bridge_stop
         ])
         .run(tauri::generate_context!())
         .expect("Aplikaci se nepodařilo spustit");

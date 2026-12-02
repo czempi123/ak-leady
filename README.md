@@ -33,6 +33,18 @@ O:\CRM\
 - Konektor pro Claude Desktop: Claude umí hledat leady, založit lead třeba z fotky vizitky a uložit rešerši. Návod a text konfigurace jsou v Nastavení aplikace. Do AI jdou jen obchodní údaje, ne kontakty, poznámky ani historie.
 - AI rešerše: zvolíte AI (ChatGPT, Claude, Gemini, Mistral nebo jinou) a které údaje se pošlou. Poznámky, historie a kontakty se neposílají nikdy. Výsledek se vloží zpět k leadu.
 
+## Mobily (most kanceláře)
+
+Jeden počítač v kanceláři (třeba ten, který bývá celý den zapnutý) zpřístupní aplikaci telefonům na Wi-Fi kanceláře:
+
+1. V aplikaci na tom počítači otevřete Nastavení a v části Mobily klikněte na Zapnout pro mobily. Ukáže se adresa (např. `http://192.168.1.20:8787`) a šestimístný PIN.
+2. Pokud se Windows zeptá na bránu firewall, povolte privátní sítě.
+3. V telefonu na Wi-Fi kanceláře otevřete adresu, zadejte své jméno a PIN a přidejte si stránku na plochu.
+
+Telefon čte deníky všech a zapisuje do deníku svého uživatele na O disku, stejně jako desktopová aplikace. Přes most jde i dohledání v ARES. Most se po spuštění aplikace zapne sám, dokud ho nevypnete.
+
+Omezení: funguje jen v síti kanceláře a jen když je počítač s mostem zapnutý a aplikace otevřená. Spojení je HTTP v místní síti (bez šifrování), přístup chrání PIN; po 10 chybných pokusech se most na minutu zamkne. Do sítě pro hosty most nepouštějte. Novým PINem odpojíte všechny telefony.
+
 ## Vyzkoušení v prohlížeči
 
 Ukázka běží na https://czempi123.github.io/ak-leady/. Data se ukládají jen do vašeho prohlížeče, na O disk ani nikam jinam neodcházejí.
@@ -60,6 +72,7 @@ cd src-tauri && cargo test
 - `src/ui` obrazovky (React).
 - `src/platform.ts` rozdíly mezi desktopem a prohlížečem.
 - `src-tauri` desktopová část v Rustu: čtení a zápis deníků na O disk, otevření .ics v Outlooku, dotazy na ARES.
+- `src-tauri/src/bridge.rs` most pro mobily: webová verze a API (`/api/journal`, `/api/append`, `/api/ares`) chráněné PINem.
 - `src-tauri/src/mcp.rs` konektor pro Claude Desktop (`AK Leady.exe --mcp --user "Jméno"`), zapisuje do deníku uživatele stejně jako aplikace.
 
 Sestavení pro Windows dělá GitHub Actions (`.github/workflows/build.yml`) při každém push do `main`.
@@ -68,6 +81,6 @@ Sestavení pro Windows dělá GitHub Actions (`.github/workflows/build.yml`) př
 
 - Ranní souhrn a hlídání novinek u firem.
 - Záznam emailů do historie přes BCC adresu, šablony emailů.
-- Webová verze přes „most“ na PC v kanceláři (jen v síti kanceláře, mobil offline).
+- Mobily i mimo kancelář (cloud nebo zabezpečený přístup zvenku).
 - Noční zálohy do `O:\CRM\Zalohy`, složky leadů v `O:\CRM\Leady`.
 - Kontrola střetu zájmů.
