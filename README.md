@@ -24,6 +24,8 @@ O:\CRM\
 ## Co umí
 
 - Přehled: koho se dnes ozvat, co je po termínu, leady bez dalšího kroku, stav spolupráce.
+- Ranní souhrn: při prvním otevření dne vaše kroky na dnešek, nové leady a kontakty od kolegů od minula a vaše leady bez kontaktu přes 30 dní. Zavře se tlačítkem Rozumím.
+- Novinky firem: jedním tlačítkem otevře vaši AI se zadáním zkontrolovat novinky za poslední týden (rejstříky, insolvence, zprávy). Odchází jen názvy firem a IČO, nejvýš 25 firem, vaše první.
 - Leady: hledání bez diakritiky, filtr podle stavu a „Moje“.
 - Detail: stav spolupráce, další krok s termínem a časem, „Hotovo“ zapíše splnění do historie a nabídne další krok, historie kontaktu.
 - Do kalendáře: Outlook (otevře termín s připomenutím 15 minut předem, časové pásmo Praha) a Google kalendář.
@@ -79,7 +81,6 @@ Sestavení pro Windows dělá GitHub Actions (`.github/workflows/build.yml`) př
 
 ## Další kroky
 
-- Ranní souhrn a hlídání novinek u firem.
 - Záznam emailů do historie přes BCC adresu, šablony emailů.
 - Mobily i mimo kancelář (cloud nebo zabezpečený přístup zvenku).
 - Noční zálohy do `O:\CRM\Zalohy`, složky leadů v `O:\CRM\Leady`.
