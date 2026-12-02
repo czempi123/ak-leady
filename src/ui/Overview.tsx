@@ -1,5 +1,7 @@
 import { dueState, formatDate, initials, todayLocal } from '../core/leads'
 import { STAGES, type Lead } from '../core/types'
+import { Digest } from './Digest'
+import { useCompanyNews } from './news'
 import { Icon } from './Icon'
 import { go, plural, useRepo } from './store'
 
@@ -10,7 +12,7 @@ export function DuePill({ lead, today }: { lead: Lead; today: string }) {
   return <span className={`pill${st === 'overdue' || st === 'today' ? ' late' : ''}`}>{text}</span>
 }
 
-function LeadRow({ lead, today, sub, pill = true }: { lead: Lead; today: string; sub: string; pill?: boolean }) {
+export function LeadRow({ lead, today, sub, pill = true }: { lead: Lead; today: string; sub: string; pill?: boolean }) {
   return (
     <div
       className="row"
@@ -42,6 +44,7 @@ export function Overview() {
   const noStep = open.filter((l) => !l.next).sort((a, b) => b.createdAt - a.createdAt)
   const cnt = STAGES.map((_, i) => leads.filter((l) => l.stage === i).length)
   const mx = Math.max(1, ...cnt)
+  const news = useCompanyNews()
   const day = WEEKDAY.format(new Date(`${today}T12:00:00`))
 
   return (
@@ -75,8 +78,15 @@ export function Overview() {
           <a className="btn g" href="#/leady">
             Všechny leady
           </a>
+          {news.count > 0 && (
+            <button className="btn g" onClick={() => void news.run()}>
+              <Icon name="spark" />
+              Novinky firem
+            </button>
+          )}
         </div>
       </section>
+      <Digest />
       <div className="bento">
         <section className="card glass c7 r" style={{ ['--i' as string]: 3 }}>
           <div className="head">
