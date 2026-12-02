@@ -9,6 +9,7 @@ type Sample = {
   name: string; role: string; firm: string; obor: string; email: string; tel: string; web: string
   met: string; metAgo: number; stage: Stage; next: string; dueIn: number; tags: string[]
   history: [number, string, string][]
+  counterparties?: string[]
 }
 
 // Smyšlené osoby a firmy, jakákoliv shoda se skutečností je náhodná.
@@ -21,7 +22,7 @@ const SAMPLES: Sample[] = [
     history: [[6, 'Schůzka', 'Online. Audit pracovních smluv před náborem 37 lidí.'], [41, 'Setkání', 'Konference HR.']] },
   { name: 'Ing. Radim Wojcik', role: 'Ředitel nákupu', firm: 'Hutní materiály Jablunkov s.r.o.', obor: 'Velkoobchod', email: 'wojcik@hmj.example', tel: '+420 555 411 702', web: '', met: 'Doporučení od klienta', metAgo: 29, stage: 0, next: 'První email s představením kanceláře', dueIn: -1, tags: ['obchodní právo'],
     history: [[29, 'Setkání', 'Doporučil Mgr. Kubica.']] },
-  { name: 'MUDr. Lucie Holubová', role: 'Majitelka', firm: 'Klinika Holubová s.r.o.', obor: 'Zdravotnictví', email: 'holubova@klinikah.example', tel: '+420 555 760 044', web: 'klinikah.example', met: 'Rotary Club Třinec', metAgo: 48, stage: 4, next: 'Kontrola spokojenosti po prvním měsíci', dueIn: 13, tags: ['GDPR', 'zdravotnictví'],
+  { name: 'MUDr. Lucie Holubová', role: 'Majitelka', firm: 'Klinika Holubová s.r.o.', obor: 'Zdravotnictví', email: 'holubova@klinikah.example', tel: '+420 555 760 044', web: 'klinikah.example', met: 'Rotary Club Třinec', metAgo: 48, stage: 4, next: 'Kontrola spokojenosti po prvním měsíci', dueIn: 13, tags: ['GDPR', 'zdravotnictví'], counterparties: ['MedTech Ostrava s.r.o.'],
     history: [[30, 'Email', 'Podepsána smlouva o právních službách.'], [48, 'Setkání', 'Rotary Club.']] },
   { name: 'Pavel Ondruch', role: 'Generální ředitel', firm: 'Ondruch Development a.s.', obor: 'Developerství', email: 'ondruch@ondruchdev.example', tel: '+420 555 330 909', web: 'ondruchdev.example', met: 'Podnikatelský večer HK, Ostrava', metAgo: 13, stage: 1, next: 'Domluvit oběd', dueIn: 3, tags: ['nemovitosti'],
     history: [[13, 'Setkání', 'Plánuje nový bytový projekt v Třinci.']] },
@@ -37,7 +38,7 @@ export function insertSamples(repo: Repo, today: string): number {
     const id = repo.createLead({
       name: x.name, role: x.role, firm: x.firm, obor: x.obor, email: x.email, tel: x.tel, web: x.web,
       met: x.met, metDate: addDays(today, -x.metAgo), stage: x.stage, next: x.next,
-      due: x.next ? addDays(today, x.dueIn) : '', tags: [...x.tags, SAMPLE_TAG],
+      due: x.next ? addDays(today, x.dueIn) : '', tags: [...x.tags, SAMPLE_TAG], counterparties: x.counterparties ?? [],
     })
     for (const [ago, channel, text] of [...x.history].reverse()) repo.addInteraction({ leadId: id, date: addDays(today, -ago), channel, text })
   }

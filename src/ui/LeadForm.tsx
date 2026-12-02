@@ -1,12 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { aresByIco, aresSearch, validIco, type AresSubject } from '../core/ares'
+import { findConflicts, parseParties } from '../core/conflict'
 import { addDays, calendarItem, findDuplicates, todayLocal } from '../core/leads'
 import { STAGES, type Lead, type Stage } from '../core/types'
 import { http, openCalendarItem } from '../platform'
 import { Icon } from './Icon'
 import { go, useRepo, useToast } from './store'
 
-export type Draft = Omit<Lead, 'id' | 'createdAt' | 'deleted' | 'tags' | 'research'> & { tags: string }
+export type Draft = Omit<Lead, 'id' | 'createdAt' | 'deleted' | 'tags' | 'research' | 'counterparties'> & { tags: string; counterparties: string }
 
 const FIELDS: [keyof Draft, string, string?, string?][] = [
   ['name', 'Jméno', 'text', 'Ing. Jana Nováková'],
@@ -45,10 +46,10 @@ export function LeadForm({
   const today = todayLocal()
   const [d, setD] = useState<Draft>(() =>
     existing
-      ? { ...existing, tags: existing.tags.join(', ') }
+      ? { ...existing, tags: existing.tags.join(', '), counterparties: (existing.counterparties ?? []).join('\n') }
       : {
           name: '', role: '', firm: '', ico: '', email: '', tel: '', web: '', obor: '',
-          met: '', metDate: today, tags: '', stage: 0, next: '', due: addDays(today, 3), dueTime: '', owner: repo.user,
+          met: '', metDate: today, tags: '', counterparties: '', stage: 0, next: '', due: addDays(today, 3), dueTime: '', owner: repo.user,
           ...initial,
         },
   )
@@ -79,7 +80,15 @@ export function LeadForm({
     }
   }
 
-  const dups = findDuplicates({ ...d, id, tags: [] }, repo.leads())
+  const dups = findDuplicates({ ...d, id, tags: [], counterparties: [] }, repo.leads())
+  const conflicts = findConflicts(
+    {
+      id,
+      parties: [...(d.firm.trim() ? [{ name: d.firm, ico: d.ico.replace(/\D/g, '') }] : []), ...(d.name.trim() ? [{ name: d.name, ico: '' }] : [])],
+      counterparties: parseParties(d.counterparties),
+    },
+    repo.leads(),
+  )
   const owners = [...new Set([repo.user, ...repo.leads().map((l) => l.owner)].filter(Boolean))].sort()
   const valid = !!(d.name.trim() || d.firm.trim())
 
@@ -92,6 +101,7 @@ export function LeadForm({
     const fields = {
       ...Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])),
       tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
+      counterparties: parseParties(d.counterparties),
       stage: Number(d.stage) as Stage,
       due: d.next.trim() ? d.due : '',
       dueTime: d.next.trim() ? d.dueTime : '',
@@ -179,6 +189,29 @@ export function LeadForm({
                   {x.lead.owner ? `, vlastní ${x.lead.owner}` : ''})
                 </span>
               ))}
+            </div>
+          )}
+          <div className="full">
+            <label htmlFor="f-cp">Protistrany</label>
+            <textarea
+              id="f-cp"
+              className="f"
+              style={{ minHeight: 64 }}
+              value={d.counterparties}
+              placeholder="Jedna na řádek, ideálně s IČO, např. Ocel Třinec a.s., 12345678"
+              onChange={(e) => set('counterparties', e.target.value)}
+            />
+          </div>
+          {conflicts.length > 0 && (
+            <div className={`warnbox full${conflicts.some((c) => c.serious) ? ' serious' : ''}`}>
+              <b>Možný střet zájmů:</b>{' '}
+              {conflicts.slice(0, 4).map((c, i) => (
+                <span key={c.lead.id}>
+                  {i > 0 && '; '}
+                  <a href={`#/lead/${c.lead.id}`}>{c.reason}</a>
+                </span>
+              ))}
+              . Ověřte ve spisové evidenci.
             </div>
           )}
           <div className="full">

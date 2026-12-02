@@ -201,3 +201,4 @@ textarea.mono{font:500 12px/18px "Geist Mono Variable",monospace}
 .linkbtn { background: none; border: 0; padding: 8px 0; margin-top: 4px; font: 500 14px/20px "Geist Variable"; color: var(--acc); cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
 .paste-mail { margin-top: 12px; padding: 16px; border-radius: 14px; background: var(--glass); border: 1px solid var(--edge); }
+.warnbox.serious { background: color-mix(in oklch, var(--warn) 24%, transparent); border: 1px solid var(--warn); }

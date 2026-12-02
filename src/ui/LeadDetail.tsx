@@ -3,7 +3,7 @@ import { AI_CONTEXT, AI_PROVIDERS, buildResearchPrompt, type AiContextKey, type 
 import { googleCalendarUrl } from '../core/ics'
 import { addDays, calendarItem, formatDate, initials, todayLocal } from '../core/leads'
 import { CHANNELS, STAGES, type Lead, type Stage } from '../core/types'
-import { openCalendarItem, openUrl } from '../platform'
+import { isDesktop, loadSettings, openCalendarItem, openLeadFolder, openUrl } from '../platform'
 import { Icon } from './Icon'
 import { EmailCard, PasteEmail } from './EmailCard'
 import { DuePill } from './Overview'
@@ -38,6 +38,7 @@ export function LeadDetail({ id }: { id: string }) {
               <h1 className="h4">{lead.name || lead.firm}</h1>
               <span className="b6">{[lead.role, lead.firm].filter(Boolean).join(', ')}</span>
             </div>
+            {isDesktop && <FolderButton lead={lead} />}
             <a className="btn g sm" href={`#/upravit/${lead.id}`}>
               <Icon name="edit" />
               Upravit
@@ -65,6 +66,20 @@ export function LeadDetail({ id }: { id: string }) {
         </div>
       </div>
     </>
+  )
+}
+
+/** Složka leadu na O disku (vizitky, smlouvy, přílohy). */
+function FolderButton({ lead }: { lead: Lead }) {
+  const toast = useToast()
+  const open = () => {
+    const label = [lead.firm, lead.name].filter(Boolean).join(' – ') || 'Lead'
+    void openLeadFolder(loadSettings()?.dataDir ?? '', lead.id, label).catch((e) => toast(`Složku se nepodařilo otevřít: ${String(e)}`))
+  }
+  return (
+    <button className="btn g sm" onClick={open} title="Složka leadu v O:\CRM\Leady">
+      Složka
+    </button>
   )
 }
 
@@ -402,6 +417,12 @@ function Contact({ lead }: { lead: Lead }) {
                 </span>
               ))}
             </dd>
+          </>
+        )}
+        {(lead.counterparties ?? []).length > 0 && (
+          <>
+            <dt>Protistrany</dt>
+            <dd style={{ whiteSpace: 'pre-line' }}>{lead.counterparties.join('\n')}</dd>
           </>
         )}
         <dt>Vlastník</dt>

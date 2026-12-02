@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { localStorageKV, Repo } from './core/repo'
-import { todayLocal } from './core/leads'
+import { formatDate, todayLocal } from './core/leads'
 import { deleteLeads, insertSamples, SAMPLE_TAG } from './core/sample'
 import {
   cacheKey,
@@ -10,9 +10,11 @@ import {
   defaultSettings,
   getBridgeUrl,
   getMode,
+  getLastBackup,
   isDesktop,
   loadBridgeConfig,
   loadSettings,
+  runBackup,
   saveBridgeConfig,
   saveSettings,
   startBridge,
@@ -20,6 +22,7 @@ import {
   type BridgeConfig,
   type Settings,
 } from './platform'
+import { ConflictPage } from './ui/ConflictPage'
 import { LeadDetail } from './ui/LeadDetail'
 import { LeadForm } from './ui/LeadForm'
 import { LeadList } from './ui/LeadList'
@@ -47,6 +50,11 @@ function Main({ settings, onSettings }: { settings: Settings; onSettings: (s: Se
     () => new Repo(createStorage(settings), settings.user, localStorageKV, { cacheKey: cacheKey(settings) }),
     [settings],
   )
+
+  // Denní záloha deníků: udělá ji první PC, které aplikaci ten den spustí.
+  useEffect(() => {
+    if (isDesktop) void runBackup(settings.dataDir, todayLocal()).catch(() => undefined)
+  }, [settings.dataDir])
 
   // Most pro mobily se na tomto PC spouští sám, pokud je zapnutý.
   useEffect(() => {
@@ -96,10 +104,11 @@ function Routes({ settings, onSettings }: { settings: Settings; onSettings: (s: 
   else if (page === 'lead' && id) body = <LeadDetail id={id} />
   else if (page === 'novy') body = <LeadForm key="new" />
   else if (page === 'sken') body = <ScanPage />
+  else if (page === 'stret') body = <ConflictPage />
   else if (page === 'upravit' && id) body = <LeadForm key={id} id={id} />
   else if (page === 'nastaveni') body = <SettingsForm initial={settings} onSave={onSettings} embedded />
   else body = <Overview />
-  const active = page === 'lead' || page === 'upravit' ? 'leady' : (page ?? '')
+  const active = page === 'lead' || page === 'upravit' || page === 'stret' ? 'leady' : (page ?? '')
   return (
     <>
       <Nav active={active} />
@@ -182,6 +191,14 @@ function SettingsForm({
         {error && <div className="err">{error}</div>}
         {embedded && mode === 'desktop' && <BridgeSettings dataDir={s.dataDir} />}
         {embedded && mode === 'desktop' && <ClaudeConnector user={s.user} dataDir={s.dataDir} />}
+        {embedded && mode === 'desktop' && (
+          <div>
+            <label>Zálohy</label>
+            <p className="b6" style={{ margin: 0 }}>
+              {getLastBackup() ? `Poslední záloha ${formatDate(getLastBackup())}` : 'Záloha zatím neproběhla'}, složka Zalohy vedle složky dat. Každý den jedna, drží se 60 dní.
+            </p>
+          </div>
+        )}
         {embedded && <DataTools />}
         <div className="row-actions">
           <button className="btn" disabled={!ok || busy}>

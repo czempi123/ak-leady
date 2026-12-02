@@ -136,7 +136,7 @@ describe('Repo', () => {
 describe('leady', () => {
   const lead = (o: Record<string, unknown>) =>
     ({ id: 'x', name: '', role: '', firm: '', ico: '', web: '', obor: '', email: '', tel: '', met: '', metDate: '',
-      stage: 0, next: '', due: '', dueTime: '', tags: [], research: '', owner: '', createdAt: 0, deleted: false, ...o }) as never
+      stage: 0, next: '', due: '', dueTime: '', tags: [], counterparties: [], research: '', owner: '', createdAt: 0, deleted: false, ...o }) as never
 
   it('hledá bez diakritiky', () => {
     expect(matchesQuery(lead({ name: 'Jiří Šťastný', firm: 'Třinecké železárny' }), 'trinecke stastny')).toBe(true)
@@ -182,13 +182,13 @@ describe('AI rešerše', () => {
     const l = {
       id: 'x', name: 'Jana Nováková', role: 'Jednatelka', firm: 'Alfa s.r.o.', ico: '12345678', web: 'alfa.cz', obor: 'IT',
       email: 'jana@alfa.cz', tel: '+420 603 000 000', met: 'Ples', metDate: '', stage: 2, next: 'Tajný další krok', due: '',
-      dueTime: '', tags: ['GDPR'], research: 'stará rešerše', owner: 'Eva', createdAt: 0, deleted: false,
+      dueTime: '', tags: ['GDPR'], counterparties: ['Tajná Protistrana a.s.'], research: 'stará rešerše', owner: 'Eva', createdAt: 0, deleted: false,
     } as const
-    const all = buildResearchPrompt({ ...l, tags: [...l.tags] }, { firma: true, obor: true, osoba: true, stitky: true, setkani: true, stav: true })
+    const all = buildResearchPrompt({ ...l, tags: [...l.tags], counterparties: [...l.counterparties] }, { firma: true, obor: true, osoba: true, stitky: true, setkani: true, stav: true })
     expect(all).toContain('IČO: 12345678')
     expect(all).toContain('Stav spolupráce: Schůzka')
-    for (const secret of ['jana@alfa.cz', '603', 'Tajný', 'stará rešerše', 'Eva']) expect(all).not.toContain(secret)
-    const min = buildResearchPrompt({ ...l, tags: [...l.tags] }, { firma: true })
+    for (const secret of ['jana@alfa.cz', '603', 'Tajný', 'stará rešerše', 'Eva', 'Protistrana']) expect(all).not.toContain(secret)
+    const min = buildResearchPrompt({ ...l, tags: [...l.tags], counterparties: [...l.counterparties] }, { firma: true })
     expect(min).not.toContain('Jana')
     expect(min).not.toContain('Ples')
   })

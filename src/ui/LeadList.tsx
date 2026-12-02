@@ -44,6 +44,9 @@ export function LeadList() {
           <Icon name="search" />
           <input id="q" placeholder="Jméno, firma, akce, štítek" value={f.q} onChange={(e) => update({ q: e.target.value })} autoComplete="off" />
         </label>
+        <a className="btn g" href="#/stret">
+          Střet zájmů
+        </a>
         <a className="btn" href="#/novy">
           <Icon name="plus" />
           Nový
