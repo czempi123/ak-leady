@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { localStorageKV, Repo } from './core/repo'
+import { todayLocal } from './core/leads'
+import { deleteLeads, insertSamples, SAMPLE_TAG } from './core/sample'
 import { cacheKey, createStorage, defaultSettings, isDesktop, loadSettings, saveSettings, type Settings } from './platform'
 import { LeadDetail } from './ui/LeadDetail'
 import { LeadForm } from './ui/LeadForm'
@@ -9,7 +11,7 @@ import { Nav } from './ui/Nav'
 import { Overview } from './ui/Overview'
 import { ScanPage } from './ui/ScanPage'
 import { RepoProvider, ToastProvider } from './ui/Providers'
-import { useRepo, useRoute } from './ui/store'
+import { plural, useRepo, useRoute, useToast } from './ui/store'
 
 const AUTO_SYNC_MS = 60_000
 
@@ -127,6 +129,7 @@ function SettingsForm({
         )}
         {!isDesktop && <p className="c4" style={{ margin: 0 }}>Zkušební režim v prohlížeči: data zůstávají jen v tomto prohlížeči.</p>}
         {embedded && <ClaudeConnector user={s.user} dataDir={s.dataDir} />}
+        {embedded && <DataTools />}
         <div className="row-actions">
           <button className="btn" disabled={!ok}>
             {embedded ? 'Uložit' : 'Začít'}
@@ -174,6 +177,63 @@ function ClaudeConnector({ user, dataDir }: { user: string; dataDir: string }) {
       >
         {copied ? 'Zkopírováno' : 'Zkopírovat'}
       </button>
+    </div>
+  )
+}
+
+/** Testovací nástroje: ukázková data a vyčištění kontaktů. */
+function DataTools() {
+  const repo = useRepo()
+  const toast = useToast()
+  const [confirm, setConfirm] = useState(false)
+  const samples = repo.leads().filter((l) => l.tags.includes(SAMPLE_TAG)).length
+  const total = repo.leads().length
+  return (
+    <div>
+      <label>Data pro testování</label>
+      <p className="b6" style={{ margin: '0 0 8px' }}>
+        Ukázkové leady jsou smyšlené a mají štítek „{SAMPLE_TAG}“, takže je jde kdykoliv odstranit bez zásahu do skutečných kontaktů.
+      </p>
+      <div className="row-actions">
+        <button type="button" className="btn g sm" onClick={() => toast(`Vloženo: ${plural(insertSamples(repo, todayLocal()), 'ukázkový lead', 'ukázkové leady', 'ukázkových leadů')}.`)}>
+          Vložit ukázková data
+        </button>
+        {samples > 0 && (
+          <button type="button" className="btn g sm" onClick={() => toast(`Odstraněno: ${plural(deleteLeads(repo, true), 'lead', 'leady', 'leadů')}.`)}>
+            Odstranit ukázková data ({samples})
+          </button>
+        )}
+      </div>
+      {total > 0 && (
+        <div className="row-actions" style={{ marginTop: 8 }}>
+          {confirm ? (
+            <>
+              <span className="b6" style={{ color: 'var(--warn)' }}>
+                {isDesktop
+                  ? `Smaže všech ${total} kontaktů pro celou kancelář, nejen pro vás.`
+                  : `Smaže všech ${total} kontaktů v tomto prohlížeči.`}
+              </span>
+              <button
+                type="button"
+                className="btn danger sm"
+                onClick={() => {
+                  toast(`Smazáno: ${plural(deleteLeads(repo, false), 'lead', 'leady', 'leadů')}.`)
+                  setConfirm(false)
+                }}
+              >
+                Opravdu smazat vše
+              </button>
+              <button type="button" className="btn g sm" onClick={() => setConfirm(false)}>
+                Ne
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn g sm" onClick={() => setConfirm(true)}>
+              Smazat všechny kontakty
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
