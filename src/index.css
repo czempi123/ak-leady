@@ -204,3 +204,5 @@ textarea.mono{font:500 12px/18px "Geist Mono Variable",monospace}
 .warnbox.serious { background: color-mix(in oklch, var(--warn) 24%, transparent); border: 1px solid var(--warn); }
 .pick-history { display: grid; gap: 8px; max-height: 240px; overflow: auto; padding: 4px 2px; }
 .pick-history .check span { overflow-wrap: anywhere; }
+.qr-wrap { display: flex; gap: 16px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.qr { border-radius: 12px; background: #fff; padding: 4px; border: 1px solid var(--edge); flex: none; }

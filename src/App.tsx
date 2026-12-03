@@ -24,6 +24,7 @@ import {
 } from './platform'
 import { ConflictPage } from './ui/ConflictPage'
 import { NotifySettings } from './ui/NotifySettings'
+import { QrCode } from './ui/QrCode'
 import { runNotify } from './ui/notifyRunner'
 import { LeadDetail } from './ui/LeadDetail'
 import { LeadForm } from './ui/LeadForm'
@@ -273,6 +274,12 @@ function BridgeSettings({ dataDir }: { dataDir: string }) {
               <strong className="mono">{c.pin}</strong>
             </div>
           </div>
+          {url && (
+            <div className="qr-wrap">
+              <QrCode text={url} />
+              <span className="b6">Namiřte fotoaparát telefonu na kód, otevře se adresa.</span>
+            </div>
+          )}
           <p className="b6" style={{ margin: '8px 0' }}>
             Adresu otevřete v telefonu, zadejte jméno a PIN a přidejte si stránku na plochu. Pokud se Windows zeptá na bránu firewall, povolte privátní sítě.
           </p>
