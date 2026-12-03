@@ -100,3 +100,15 @@ export function calendarItem(l: Lead, time = l.dueTime, minutes = 30): CalendarI
     minutes,
   }
 }
+
+/** Posun o pracovní dny (bez sobot a nedělí, svátky se neřeší). */
+export function addWorkdays(date: string, days: number): string {
+  let d = date
+  let left = days
+  while (left > 0) {
+    d = addDays(d, 1)
+    const wd = new Date(`${d}T12:00:00`).getDay()
+    if (wd !== 0 && wd !== 6) left--
+  }
+  return d
+}

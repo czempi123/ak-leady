@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AI_CONTEXT, AI_PROVIDERS, buildResearchPrompt, type AiContextKey, type AiProviderId } from '../core/ai'
+import { dueIn, stageAfter, suggestNext } from '../core/followup'
 import { googleCalendarUrl } from '../core/ics'
-import { addDays, calendarItem, formatDate, initials, todayLocal } from '../core/leads'
+import { calendarItem, formatDate, initials, todayLocal } from '../core/leads'
 import { CHANNELS, STAGES, type Lead, type Stage } from '../core/types'
 import { isDesktop, loadSettings, openCalendarItem, openLeadFolder, openUrl } from '../platform'
 import { Icon } from './Icon'
@@ -56,7 +57,7 @@ export function LeadDetail({ id }: { id: string }) {
               </button>
             ))}
           </div>
-          <NextStep lead={lead} />
+          <NextStep key={lead.next ? 'plan' : 'bez'} lead={lead} />
           <History lead={lead} />
         </section>
         <div className="c4c" style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
@@ -99,13 +100,17 @@ function NextStep({ lead }: { lead: Lead }) {
     setEdit(false)
   }
 
+  const suggestions = suggestNext(lead.stage)
   const done = () => {
     repo.addInteraction({ leadId: lead.id, channel: 'Splněno', text: lead.next, date: today })
-    repo.updateLead(lead.id, { next: '', due: '', dueTime: '' })
-    setDraft({ next: '', due: addDays(today, 7), dueTime: '' })
+    // Navržený další krok se uloží hned (nic nezapadne) a nechá se upravit.
+    const s = suggestions[0]
+    const next = { next: s.text, due: dueIn(today, s.days), dueTime: '' }
+    repo.updateLead(lead.id, next)
+    setDraft(next)
     setCal(false)
     setEdit(true)
-    toast('Hotovo. Naplánujte další krok.')
+    toast('Hotovo. Další krok je navržený, můžete ho změnit.')
   }
 
   if (edit) {
@@ -113,11 +118,18 @@ function NextStep({ lead }: { lead: Lead }) {
       <form className="next nextedit" onSubmit={save}>
         <span className="c4">Další krok</span>
         <input className="f" value={draft.next} onChange={(e) => setDraft({ ...draft, next: e.target.value })} placeholder="Například zavolat kvůli nabídce" aria-label="Další krok" autoFocus />
+        <div className="chips" role="group" aria-label="Návrhy" style={{ margin: 0 }}>
+          {suggestions.map((x) => (
+            <button key={x.text} type="button" className="chip sm" aria-pressed={draft.next === x.text} onClick={() => setDraft({ ...draft, next: x.text, due: dueIn(today, x.days) })}>
+              {x.text}
+            </button>
+          ))}
+        </div>
         <div className="row-actions">
           <input className="f fit" type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} aria-label="Termín" />
           <input className="f fit" type="time" value={draft.dueTime} onChange={(e) => setDraft({ ...draft, dueTime: e.target.value })} aria-label="Čas" />
           {[1, 7, 14].map((d) => (
-            <button key={d} type="button" className="chip sm" onClick={() => setDraft({ ...draft, due: addDays(today, d) })}>
+            <button key={d} type="button" className="chip sm" onClick={() => setDraft({ ...draft, due: dueIn(today, d) })}>
               {d === 1 ? 'zítra' : d === 7 ? 'za týden' : 'za 14 dní'}
             </button>
           ))}
@@ -185,20 +197,44 @@ function NextStep({ lead }: { lead: Lead }) {
   )
 }
 
+/** Klik na telefon nebo email u kontaktu připraví zápis do historie. */
+const LOG_EVENT = 'ak-leady:log'
+const prepareLog = (channel: string) => window.dispatchEvent(new CustomEvent(LOG_EVENT, { detail: channel }))
+
 function History({ lead }: { lead: Lead }) {
   const repo = useRepo()
+  const toast = useToast()
   const today = todayLocal()
+  const note = useRef<HTMLInputElement>(null)
   const [channel, setChannel] = useState('Telefon')
   const [text, setText] = useState('')
   const [date, setDate] = useState(today)
   const [pasting, setPasting] = useState(false)
   const items = repo.interactions(lead.id)
 
+  useEffect(() => {
+    const on = (e: Event) => {
+      setChannel((e as CustomEvent<string>).detail)
+      note.current?.focus()
+      note.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+    window.addEventListener(LOG_EVENT, on)
+    return () => window.removeEventListener(LOG_EVENT, on)
+  }, [])
+
   const add = (e: FormEvent) => {
     e.preventDefault()
     if (!text.trim()) return
     repo.addInteraction({ leadId: lead.id, channel, text: text.trim(), date })
-    if (lead.stage === 0 && channel !== 'Setkání') repo.updateLead(lead.id, { stage: 1 })
+    // Stav se posune sám (hovor = Kontaktován, schůzka = Schůzka) a bez plánu se navrhne další krok.
+    const stage = stageAfter(lead.stage, channel)
+    const update: Partial<Lead> = stage !== lead.stage ? { stage } : {}
+    if (!lead.next) {
+      const s = suggestNext(stage)[0]
+      Object.assign(update, { next: s.text, due: dueIn(today, s.days), dueTime: '' })
+      toast(`Zapsáno. Další krok: ${s.text}, ${formatDate(update.due!)}.`)
+    }
+    if (Object.keys(update).length) repo.updateLead(lead.id, update)
     setText('')
     setDate(today)
   }
@@ -214,7 +250,7 @@ function History({ lead }: { lead: Lead }) {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <input className="f a-tx" value={text} onChange={(e) => setText(e.target.value)} placeholder="Co jsme probrali" aria-label="Poznámka" />
+        <input ref={note} className="f a-tx" value={text} onChange={(e) => setText(e.target.value)} placeholder="Co jsme probrali" aria-label="Poznámka" />
         <input className="f a-dt" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Datum" />
         <button className="btn g a-bt" disabled={!text.trim()}>
           Zapsat
@@ -361,7 +397,9 @@ function Contact({ lead }: { lead: Lead }) {
           <>
             <dt>Email</dt>
             <dd>
-              <a href={`mailto:${lead.email}`}>{lead.email}</a>
+              <a href={`mailto:${lead.email}`} onClick={() => prepareLog('Email')}>
+                {lead.email}
+              </a>
             </dd>
           </>
         )}
@@ -369,7 +407,9 @@ function Contact({ lead }: { lead: Lead }) {
           <>
             <dt>Telefon</dt>
             <dd className="mono">
-              <a href={`tel:${lead.tel.replace(/\s/g, '')}`}>{lead.tel}</a>
+              <a href={`tel:${lead.tel.replace(/\s/g, '')}`} onClick={() => prepareLog('Telefon')}>
+                {lead.tel}
+              </a>
             </dd>
           </>
         )}

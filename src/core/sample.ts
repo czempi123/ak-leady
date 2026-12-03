@@ -30,6 +30,10 @@ const SAMPLES: Sample[] = [
     history: [[6, 'Setkání', 'Spor se subdodavatelem o vady díla.']] },
   { name: 'Ing. Eva Cieślarová', role: 'Jednatelka', firm: 'Cieślar Foods s.r.o.', obor: 'Potravinářství', email: 'eva@cieslarfoods.example', tel: '+420 555 875 300', web: 'cieslarfoods.example', met: 'Veletrh Ostrava', metAgo: 60, stage: 2, next: 'Poslat návrh obchodních podmínek', dueIn: 7, tags: ['smlouvy', 'e-shop'],
     history: [[20, 'Oběd', 'Rozšiřují e-shop do Polska, řeší obchodní podmínky.'], [60, 'Setkání', 'Veletrh.']] },
+  { name: 'Ing. Ondřej Kantor', role: 'Ředitel', firm: 'Kantor Energo s.r.o.', obor: 'Energetika', email: 'kantor@kantorenergo.example', tel: '+420 555 318 627', web: 'kantorenergo.example', met: 'Energetické fórum Ostrava', metAgo: 70, stage: 1, next: '', dueIn: 0, tags: ['energetika'],
+    history: [[45, 'Telefon', 'Zajímá je smlouva o připojení FVE, ozvou se po zimě.'], [70, 'Setkání', 'Energetické fórum.']] },
+  { name: 'Mgr. Hana Byrtusová', role: 'Majitelka', firm: 'Byrtus Reality s.r.o.', obor: 'Reality', email: 'byrtusova@byrtusreality.example', tel: '+420 555 702 941', web: '', met: 'Doporučení', metAgo: 300, stage: 4, next: '', dueIn: 0, tags: ['nemovitosti'],
+    history: [[120, 'Email', 'Předány podepsané kupní smlouvy, klientka spokojená.'], [300, 'Setkání', 'Doporučení od notáře.']] },
 ]
 
 /** Vloží smyšlené leady s historií. Vrací počet vložených. */

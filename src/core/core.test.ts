@@ -136,7 +136,7 @@ describe('Repo', () => {
 describe('leady', () => {
   const lead = (o: Record<string, unknown>) =>
     ({ id: 'x', name: '', role: '', firm: '', ico: '', web: '', obor: '', email: '', tel: '', met: '', metDate: '',
-      stage: 0, next: '', due: '', dueTime: '', tags: [], counterparties: [], research: '', owner: '', createdAt: 0, deleted: false, ...o }) as never
+      stage: 0, next: '', due: '', dueTime: '', tags: [], counterparties: [], quiet: '', research: '', owner: '', createdAt: 0, deleted: false, ...o }) as never
 
   it('hledá bez diakritiky', () => {
     expect(matchesQuery(lead({ name: 'Jiří Šťastný', firm: 'Třinecké železárny' }), 'trinecke stastny')).toBe(true)
@@ -182,7 +182,7 @@ describe('AI rešerše', () => {
     const l = {
       id: 'x', name: 'Jana Nováková', role: 'Jednatelka', firm: 'Alfa s.r.o.', ico: '12345678', web: 'alfa.cz', obor: 'IT',
       email: 'jana@alfa.cz', tel: '+420 603 000 000', met: 'Ples', metDate: '', stage: 2, next: 'Tajný další krok', due: '',
-      dueTime: '', tags: ['GDPR'], counterparties: ['Tajná Protistrana a.s.'], research: 'stará rešerše', owner: 'Eva', createdAt: 0, deleted: false,
+      dueTime: '', tags: ['GDPR'], counterparties: ['Tajná Protistrana a.s.'], quiet: '', research: 'stará rešerše', owner: 'Eva', createdAt: 0, deleted: false,
     } as const
     const all = buildResearchPrompt({ ...l, tags: [...l.tags], counterparties: [...l.counterparties] }, { firma: true, obor: true, osoba: true, stitky: true, setkani: true, stav: true })
     expect(all).toContain('IČO: 12345678')
@@ -258,6 +258,8 @@ describe('ukázková data', () => {
     expect(r.leads()).toHaveLength(n + 1)
     expect(r.leads().filter((l) => l.tags.includes(SAMPLE_TAG))).toHaveLength(n)
     expect(r.interactions().length).toBeGreaterThan(n)
+    const { reconnectList } = await import('./followup')
+    expect(reconnectList(r.leads(), r.interactions(), 'Eva', '2026-12-01').map((x) => x.lead.firm)).toEqual(['Byrtus Reality s.r.o.', 'Kantor Energo s.r.o.'])
     expect(deleteLeads(r, true)).toBe(n)
     expect(r.leads().map((l) => l.id)).toEqual([mine])
     expect(r.interactions()).toHaveLength(0)

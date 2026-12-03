@@ -1,8 +1,6 @@
-import { addDays } from './leads'
+import { reconnectList, type Cold } from './followup'
 import type { Interaction, Lead } from './types'
 
-/** Lead bez kontaktu déle než tolik dní se v souhrnu připomene. */
-export const COLD_DAYS = 30
 /** Nejvýš tolik firem jde do jednoho zadání pro AI (delší seznam AI zpracuje špatně). */
 export const NEWS_LIMIT = 25
 
@@ -15,21 +13,15 @@ export interface Digest {
   newFromOthers: Lead[]
   /** Leady, u kterých kolegové od minula zapsali kontakt. */
   activityFromOthers: { lead: Lead; by: string; channel: string }[]
-  /** Moje otevřené leady dlouho bez kontaktu (nejstarší první). */
-  cold: { lead: Lead; last: string }[]
-}
-
-/** Datum posledního kontaktu s leadem (historie, jinak datum setkání). */
-export function lastContact(lead: Lead, interactions: Interaction[]): string {
-  return interactions.reduce((max, i) => (i.leadId === lead.id && i.date > max ? i.date : max), lead.metDate || '')
+  /** Moje leady a klienti dlouho bez kontaktu a bez plánu (nejstarší první). */
+  cold: Cold[]
 }
 
 /**
  * Ranní souhrn pro uživatele. `since` je čas (ms) minulého souhrnu; co kolegové zapsali potom, je nové.
  */
 export function buildDigest(leads: Lead[], interactions: Interaction[], user: string, today: string, since: number): Digest {
-  const open = leads.filter((l) => l.stage < 4)
-  const due = open.filter((l) => l.next && l.due && l.due <= today)
+  const due = leads.filter((l) => l.next && l.due && l.due <= today)
   const mine = due.filter((l) => l.owner === user).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0))
   const byId = new Map(leads.map((l) => [l.id, l]))
   const activity = new Map<string, { lead: Lead; by: string; channel: string }>()
@@ -40,12 +32,7 @@ export function buildDigest(leads: Lead[], interactions: Interaction[], user: st
   }
   const newFromOthers = leads.filter((l) => l.owner !== user && l.createdAt > since).sort((a, b) => b.createdAt - a.createdAt)
   for (const l of newFromOthers) activity.delete(l.id)
-  const limit = addDays(today, -COLD_DAYS)
-  const cold = open
-    .filter((l) => l.owner === user)
-    .map((lead) => ({ lead, last: lastContact(lead, interactions) }))
-    .filter((x) => x.last && x.last < limit && !(x.lead.due && x.lead.due > today))
-    .sort((a, b) => (a.last < b.last ? -1 : 1))
+  const cold = reconnectList(leads, interactions, user, today)
   return { mine, othersDue: due.length - mine.length, newFromOthers, activityFromOthers: [...activity.values()], cold }
 }
 

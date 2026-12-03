@@ -18,7 +18,7 @@ function newer(a: Pick<FieldValue, 'ts' | 'user' | 'eventId'>, b: Pick<FieldValu
 
 const LEAD_DEFAULTS: Omit<Lead, 'id'> = {
   name: '', role: '', firm: '', ico: '', web: '', obor: '', email: '', tel: '',
-  met: '', metDate: '', stage: 0, next: '', due: '', dueTime: '', tags: [], counterparties: [], research: '', owner: '', createdAt: 0, deleted: false,
+  met: '', metDate: '', stage: 0, next: '', due: '', dueTime: '', tags: [], counterparties: [], quiet: '', research: '', owner: '', createdAt: 0, deleted: false,
 }
 
 const INTERACTION_DEFAULTS: Omit<Interaction, 'id'> = {

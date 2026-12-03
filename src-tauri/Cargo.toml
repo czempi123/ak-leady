@@ -1,6 +1,6 @@
 [package]
 name = "ak-leady"
-version = "0.7.0"
+version = "0.8.0"
 description = "Leady AK Třinec"
 edition = "2024"
 rust-version = "1.92"

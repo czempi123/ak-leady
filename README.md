@@ -23,14 +23,17 @@ O:\CRM\
 
 ## Co umí
 
-- Přehled: koho se dnes ozvat, co je po termínu, leady bez dalšího kroku, stav spolupráce.
-- Ranní souhrn: při prvním otevření dne vaše kroky na dnešek, nové leady a kontakty od kolegů od minula a vaše leady bez kontaktu přes 30 dní. Zavře se tlačítkem Rozumím.
+- Rychlé přidání kontaktu: do jednoho pole vložíte podpis z emailu nebo text vizitky (nebo napíšete „Jan Novák, Firma s.r.o., 777 123 456“) a aplikace sama vyplní jméno, pozici, firmu, IČO, telefon, email a web. Firmu s právní formou nebo IČO dohledá v ARES, když je výsledek jednoznačný. Formulář ukazuje jen hlavní pole, zbytek je pod Další údaje. Každý nový kontakt dostane krok „Ozvat se po setkání“ za 2 pracovní dny.
+- Přehled: koho se dnes ozvat (s tlačítkem Hotovo přímo v řádku), co je po termínu, stav spolupráce, leady bez dalšího kroku (Naplánovat jedním klikem).
+- Ozvat se znovu: aplikace sama vybere vaše leady bez kontaktu přes 30 dní a klienty přes 90 dní, kteří nemají naplánovaný krok. Naplánovat dá krok na dnešek, Teď ne připomínání odloží o 60 dní. Seznam je i v ranním souhrnu a v ranním emailu.
+- Další krok se navrhuje sám podle stavu (po schůzce Poslat nabídku, u klienta Zeptat se, jak se daří…). Hotovo rovnou naplánuje navržený krok, zápis hovoru nebo schůzky do historie posune stav (Kontaktován, Schůzka) a když chybí plán, doplní ho. Klik na telefon nebo email u kontaktu připraví zápis do historie.
+- Ranní souhrn: při prvním otevření dne vaše kroky na dnešek, nové leady a kontakty od kolegů od minula a koho oslovit znovu. Zavře se tlačítkem Rozumím.
 - Novinky firem: jedním tlačítkem otevře vaši AI se zadáním zkontrolovat novinky za poslední týden (rejstříky, insolvence, zprávy). Odchází jen názvy firem a IČO, nejvýš 25 firem, vaše první.
 - Leady: hledání bez diakritiky, filtr podle stavu a „Moje“.
-- Detail: stav spolupráce, další krok s termínem a časem, „Hotovo“ zapíše splnění do historie a nabídne další krok, historie kontaktu.
+- Detail: stav spolupráce, další krok s termínem a časem (s návrhy), historie kontaktu.
 - Do kalendáře: Outlook (otevře termín s připomenutím 15 minut předem, časové pásmo Praha) a Google kalendář.
 - Emaily přes vaši AI: v detailu leadu zvolíte účel (poděkování, schůzka, nabídka, připomenutí, pozvánka, vlastní), napíšete body, které v emailu musí být, a případně zaškrtnete záznamy z historie nebo vložíte email, na který odpovídáte. Aplikace otevře vaši AI (ChatGPT, Claude…) se zadáním, odpověď vložíte zpět a email se otevře v Outlooku. Zapíše se do historie a naplánuje se další krok. Kontakty a protistrany do AI nejdou, z historie jen to, co zaškrtnete.
-- Ranní upozornění emailem: každý si v Nastavení zadá email. Jeden počítač v kanceláři (třeba ten s mostem) má nastavenou SMTP schránku kanceláře a ve zvolený čas pošle každému jeho úkoly na dnešek a po termínu. Za den se rozesílá jen jednou (značka v `O:\CRM\Upozorneni`). Heslo ke schránce zůstává jen na tom počítači.
+- Ranní upozornění emailem: každý si v Nastavení zadá email. Jeden počítač v kanceláři (třeba ten s mostem) má nastavenou SMTP schránku kanceláře a ve zvolený čas pošle každému jeho úkoly na dnešek a po termínu a koho oslovit znovu (to samotné jen v pondělí). Za den se rozesílá jen jednou (značka v `O:\CRM\Upozorneni`). Heslo ke schránce zůstává jen na tom počítači.
 - Vložení emailu z Outlooku do historie: text přeposlaného emailu (od řádku Od:) se rozpozná včetně data, předmětu a směru (přijatý, odeslaný).
 - Zálohy: první počítač, který aplikaci daný den spustí, zkopíruje deníky do `O:\CRM\Zalohy\<datum>`. Drží se posledních 60 dní, datum poslední zálohy je v Nastavení.
 - Složky leadů: tlačítko Složka v detailu leadu otevře (a poprvé založí) `O:\CRM\Leady\<Firma – Jméno> (<id>)` pro vizitky, smlouvy a přílohy. Po přejmenování firmy se najde stejná složka.

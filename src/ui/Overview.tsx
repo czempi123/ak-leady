@@ -1,9 +1,13 @@
+import type { ReactNode } from 'react'
 import { dueState, formatDate, initials, todayLocal } from '../core/leads'
 import { STAGES, type Lead } from '../core/types'
+import { dueIn, reconnectList, suggestNext } from '../core/followup'
+import { completeStep } from './actions'
 import { Digest } from './Digest'
 import { useCompanyNews } from './news'
 import { Icon } from './Icon'
-import { go, plural, useRepo } from './store'
+import { Reconnect } from './Reconnect'
+import { go, plural, useRepo, useToast } from './store'
 
 export function DuePill({ lead, today }: { lead: Lead; today: string }) {
   const st = dueState(lead.due, today)
@@ -12,7 +16,7 @@ export function DuePill({ lead, today }: { lead: Lead; today: string }) {
   return <span className={`pill${st === 'overdue' || st === 'today' ? ' late' : ''}`}>{text}</span>
 }
 
-export function LeadRow({ lead, today, sub, pill = true }: { lead: Lead; today: string; sub: string; pill?: boolean }) {
+export function LeadRow({ lead, today, sub, pill = true, actions }: { lead: Lead; today: string; sub: string; pill?: boolean; actions?: ReactNode }) {
   return (
     <div
       className="row"
@@ -27,6 +31,12 @@ export function LeadRow({ lead, today, sub, pill = true }: { lead: Lead; today: 
         <span className="b6">{sub}</span>
       </div>
       {pill && <DuePill lead={lead} today={today} />}
+      {actions && (
+        // Tlačítka v řádku neotevírají detail.
+        <div className="row-act" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          {actions}
+        </div>
+      )}
     </div>
   )
 }
@@ -35,13 +45,16 @@ const WEEKDAY = new Intl.DateTimeFormat('cs-CZ', { weekday: 'long', day: 'numeri
 
 export function Overview() {
   const repo = useRepo()
+  const toast = useToast()
   const today = todayLocal()
   const leads = repo.leads()
   const open = leads.filter((l) => l.stage < 4)
-  const todo = open.filter((l) => l.next).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1)
+  const todo = leads.filter((l) => l.next).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1)
   const now = todo.filter((l) => l.due && l.due <= today)
   const waiting = todo.filter((l) => l.due && l.due < today).length
-  const noStep = open.filter((l) => !l.next).sort((a, b) => b.createdAt - a.createdAt)
+  // Kdo je dlouho bez kontaktu, je v „Ozvat se znovu“, sem nepatří dvakrát.
+  const cold = new Set(reconnectList(leads, repo.interactions(), repo.user, today).map((c) => c.lead.id))
+  const noStep = open.filter((l) => !l.next && !cold.has(l.id)).sort((a, b) => b.createdAt - a.createdAt)
   const cnt = STAGES.map((_, i) => leads.filter((l) => l.stage === i).length)
   const mx = Math.max(1, ...cnt)
   const news = useCompanyNews()
@@ -94,7 +107,27 @@ export function Overview() {
             <span className="c4">{todo.length}</span>
           </div>
           {todo.slice(0, 8).map((l) => (
-            <LeadRow key={l.id} lead={l} today={today} sub={l.next} />
+            <LeadRow
+              key={l.id}
+              lead={l}
+              today={today}
+              sub={l.next}
+              actions={
+                l.due && l.due <= today ? (
+                  <button
+                    className="btn g sm"
+                    aria-label={`Hotovo: ${l.next}`}
+                    onClick={() => {
+                      const n = completeStep(repo, l, today)
+                      toast(`Hotovo. Další krok: ${n.text}, ${formatDate(n.due)}.`)
+                    }}
+                  >
+                    <Icon name="check" />
+                    <span className="lbl">Hotovo</span>
+                  </button>
+                ) : undefined
+              }
+            />
           ))}
           {!todo.length && <p className="b6">Žádné naplánované kroky.</p>}
           {todo.length > 8 && (
@@ -104,6 +137,7 @@ export function Overview() {
           )}
         </section>
         <div className="c5" style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+          <Reconnect />
           <section className="card glass r" style={{ ['--i' as string]: 4 }}>
             <div className="head">
               <h2 className="h6">Stav spolupráce</h2>
@@ -122,13 +156,32 @@ export function Overview() {
             </div>
           </section>
           {noStep.length > 0 && (
-            <section className="card glass r" style={{ ['--i' as string]: 5 }}>
+            <section className="card glass r act-wrap" style={{ ['--i' as string]: 5 }}>
               <div className="head">
                 <h2 className="h6">Bez dalšího kroku</h2>
                 <span className="c4">{noStep.length}</span>
               </div>
               {noStep.slice(0, 5).map((l) => (
-                <LeadRow key={l.id} lead={l} today={today} sub={[l.firm, l.met].filter(Boolean).join(' · ')} pill={false} />
+                <LeadRow
+                  key={l.id}
+                  lead={l}
+                  today={today}
+                  sub={[l.firm, l.met].filter(Boolean).join(' · ')}
+                  pill={false}
+                  actions={
+                    <button
+                      className="btn g sm"
+                      onClick={() => {
+                        const n = suggestNext(l.stage)[0]
+                        const due = dueIn(today, n.days)
+                        repo.updateLead(l.id, { next: n.text, due, dueTime: '' })
+                        toast(`Naplánováno: ${n.text}, ${formatDate(due)}.`)
+                      }}
+                    >
+                      Naplánovat
+                    </button>
+                  }
+                />
               ))}
             </section>
           )}
