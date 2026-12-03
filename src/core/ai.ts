@@ -22,7 +22,8 @@ export const AI_PROVIDERS = [
 
 export type AiProviderId = (typeof AI_PROVIDERS)[number]['id']
 
-export function buildResearchPrompt(lead: Lead, ctx: Partial<Record<AiContextKey, boolean>>): string {
+/** Údaje leadu povolené pro AI podle výběru. Kontakty, poznámky, historie ani protistrany sem nepatří. */
+export function leadFacts(lead: Lead, ctx: Partial<Record<AiContextKey, boolean>>): string[] {
   const facts: string[] = []
   if (ctx.firma) {
     if (lead.firm) facts.push(`Firma: ${lead.firm}`)
@@ -31,9 +32,14 @@ export function buildResearchPrompt(lead: Lead, ctx: Partial<Record<AiContextKey
   }
   if (ctx.obor && lead.obor) facts.push(`Obor: ${lead.obor}`)
   if (ctx.osoba && lead.name) facts.push(`Osoba: ${lead.name}${lead.role ? `, ${lead.role}` : ''}`)
-  if (ctx.stitky && lead.tags.length) facts.push(`Naše oblasti zájmu: ${lead.tags.join(', ')}`)
+  if (ctx.stitky && lead.tags.length) facts.push(`Naše oblasti zájmu: ${lead.tags.filter((t) => t !== 'ukázka').join(', ')}`)
   if (ctx.setkani && lead.met) facts.push(`Kde jsme se potkali: ${lead.met}`)
   if (ctx.stav) facts.push(`Stav spolupráce: ${STAGES[lead.stage]}`)
+  return facts
+}
+
+export function buildResearchPrompt(lead: Lead, ctx: Partial<Record<AiContextKey, boolean>>): string {
+  const facts = leadFacts(lead, ctx)
   return [
     'Jsi asistent advokátní kanceláře v Třinci. Připrav stručnou rešerši potenciálního klienta z veřejných zdrojů (ARES, obchodní rejstřík, web firmy, zprávy).',
     '',

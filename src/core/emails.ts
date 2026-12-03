@@ -1,5 +1,6 @@
+import { leadFacts, type AiContextKey } from './ai'
 import { addDays } from './leads'
-import type { Lead, Stage } from './types'
+import type { Interaction, Lead, Stage } from './types'
 
 /** Šablona emailu. Texty jsou v množném čísle za kancelář, aby nezáleželo na rodu odesílatele. */
 export interface EmailTemplate {
@@ -104,6 +105,52 @@ export const TEMPLATES: EmailTemplate[] = [
     build: ({ user }) => ({ subject: '', body: ['Dobrý den,', '', '', '', sign(user)].join('\n') }),
   },
 ]
+
+/** Co AI k emailu dostane: firma, obor, osoba, štítky, setkání a stav. Kontakty ani protistrany ne; z historie jen záznamy, které uživatel zaškrtne. */
+export const EMAIL_AI_CONTEXT: Partial<Record<AiContextKey, boolean>> = { firma: true, obor: true, osoba: true, stitky: true, setkani: true, stav: true }
+
+/**
+ * Zadání pro AI uživatele: napsat email podle účelu a bodů, které uživatel sám zadal.
+ * `reply` je email protistrany, na který odpovídáme (vloží ho uživatel vědomě).
+ */
+export function buildEmailPrompt(o: { lead: Lead; purpose: string; points: string; user: string; reply?: string; history?: Interaction[] }): string {
+  const facts = leadFacts(o.lead, EMAIL_AI_CONTEXT)
+  const reply = o.reply?.trim()
+  return [
+    'Jsi asistent advokátní kanceláře v Třinci. Napiš email (potenciálnímu) klientovi.',
+    '',
+    `Účel emailu: ${o.purpose}`,
+    ...facts,
+    `Odesílatel: ${o.user}`,
+    '',
+    'Co musí email obsahovat:',
+    o.points.trim() || '(nic dalšího, drž se účelu)',
+    ...(o.history?.length
+      ? ['', 'Z dosavadního kontaktu (vybrané záznamy):', ...[...o.history].sort((a, b) => (a.date < b.date ? -1 : 1)).map((i) => `- ${i.date} ${i.channel}: ${i.text.replace(/\s+/g, ' ').slice(0, 600)}`)]
+      : []),
+    ...(reply ? ['', 'Odpovídáme na tento email:', '"""', reply, '"""'] : []),
+    '',
+    'Pravidla: česky, vykání, věcně a zdvořile, nejvýše 150 slov. Bez reklamních superlativů a slibů výsledku (advokátní etika).',
+    'Nic si nevymýšlej. Co nevíš (termín, cena, název přílohy), dej do [hranatých závorek]. Podepiš se jménem odesílatele.',
+    'Odpověz přesně v tomto tvaru a nic dalšího nepiš:',
+    'Předmět: …',
+    '',
+    'text emailu',
+  ].join('\n')
+}
+
+/** Rozebere odpověď AI („Předmět: …“ a text). Snese ```bloky```, tučné písmo i anglické Subject. */
+export function parseEmailAnswer(text: string): { subject: string; body: string } {
+  const t = text
+    .replace(/```[a-z]*\n?/gi, '')
+    .replace(/\*\*/g, '')
+    .replace(/\r\n?/g, '\n')
+    .trim()
+  const m = t.match(/^\s*(?:předmět|predmet|subject)\s*:\s*(.*)$/im)
+  if (!m || m.index === undefined) return { subject: '', body: t }
+  const after = t.slice(m.index + m[0].length).replace(/^\s*(?:text(?: emailu)?|body)\s*:\s*$/im, '')
+  return { subject: m[1].trim(), body: after.replace(/^\n+/, '').trim() }
+}
 
 /** Odkaz mailto: pro výchozí poštovní program (Outlook). */
 export function mailtoUrl(to: string, subject: string, body: string): string {

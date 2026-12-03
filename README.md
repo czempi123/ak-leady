@@ -29,7 +29,8 @@ O:\CRM\
 - Leady: hledání bez diakritiky, filtr podle stavu a „Moje“.
 - Detail: stav spolupráce, další krok s termínem a časem, „Hotovo“ zapíše splnění do historie a nabídne další krok, historie kontaktu.
 - Do kalendáře: Outlook (otevře termín s připomenutím 15 minut předem, časové pásmo Praha) a Google kalendář.
-- Emaily ze šablon: poděkování za setkání, návrh schůzky, zaslání nabídky, připomenutí, pozvánka na akci nebo vlastní text. Doplní firmu, akci a oblasti zájmu, otevře nový email v Outlooku, zapíše ho do historie a naplánuje další krok.
+- Emaily přes vaši AI: v detailu leadu zvolíte účel (poděkování, schůzka, nabídka, připomenutí, pozvánka, vlastní), napíšete body, které v emailu musí být, a případně zaškrtnete záznamy z historie nebo vložíte email, na který odpovídáte. Aplikace otevře vaši AI (ChatGPT, Claude…) se zadáním, odpověď vložíte zpět a email se otevře v Outlooku. Zapíše se do historie a naplánuje se další krok. Kontakty a protistrany do AI nejdou, z historie jen to, co zaškrtnete.
+- Ranní upozornění emailem: každý si v Nastavení zadá email. Jeden počítač v kanceláři (třeba ten s mostem) má nastavenou SMTP schránku kanceláře a ve zvolený čas pošle každému jeho úkoly na dnešek a po termínu. Za den se rozesílá jen jednou (značka v `O:\CRM\Upozorneni`). Heslo ke schránce zůstává jen na tom počítači.
 - Vložení emailu z Outlooku do historie: text přeposlaného emailu (od řádku Od:) se rozpozná včetně data, předmětu a směru (přijatý, odeslaný).
 - Zálohy: první počítač, který aplikaci daný den spustí, zkopíruje deníky do `O:\CRM\Zalohy\<datum>`. Drží se posledních 60 dní, datum poslední zálohy je v Nastavení.
 - Složky leadů: tlačítko Složka v detailu leadu otevře (a poprvé založí) `O:\CRM\Leady\<Firma – Jméno> (<id>)` pro vizitky, smlouvy a přílohy. Po přejmenování firmy se najde stejná složka.
@@ -45,8 +46,10 @@ O:\CRM\
 Jeden počítač v kanceláři (třeba ten, který bývá celý den zapnutý) zpřístupní aplikaci telefonům na Wi-Fi kanceláře:
 
 1. V aplikaci na tom počítači otevřete Nastavení a v části Mobily klikněte na Zapnout pro mobily. Ukáže se adresa (např. `http://192.168.1.20:8787`) a šestimístný PIN.
-2. Pokud se Windows zeptá na bránu firewall, povolte privátní sítě.
-3. V telefonu na Wi-Fi kanceláře otevřete adresu, zadejte své jméno a PIN a přidejte si stránku na plochu.
+2. Aplikace sama zkontroluje bránu Windows Firewall. Když telefony nepustí, ukáže tlačítko Povolit ve firewallu (Windows se zeptá na souhlas správce). Pravidlo „AK Leady most“ povolí port jen z místních sítí.
+3. V telefonu na Wi-Fi kanceláře otevřete adresu (nebo načtěte QR kód), zadejte své jméno a PIN a přidejte si stránku na plochu.
+
+Když telefon hlásí, že server neodpovídá: v Nastavení pod adresou klikněte na Telefon se nepřipojí?. Ukážou se všechny adresy počítače (když má víc síťových karet nebo VPN, adresa může vést jinam) a co zkontrolovat: stejná Wi-Fi, ne síť pro hosty, a jestli Wi-Fi nebrání zařízením vidět se navzájem.
 
 Telefon čte deníky všech a zapisuje do deníku svého uživatele na O disku, stejně jako desktopová aplikace. Přes most jde i dohledání v ARES. Most se po spuštění aplikace zapne sám, dokud ho nevypnete.
 
@@ -86,6 +89,5 @@ Sestavení pro Windows dělá GitHub Actions (`.github/workflows/build.yml`) př
 
 ## Další kroky
 
-- Vlastní šablony emailů kanceláře.
 - Mobily i mimo kancelář (cloud nebo zabezpečený přístup zvenku).
 - Import seznamu klientů a protistran ze spisové evidence pro kontrolu střetu.

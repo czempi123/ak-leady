@@ -202,3 +202,18 @@ textarea.mono{font:500 12px/18px "Geist Mono Variable",monospace}
 .linkbtn:hover { text-decoration: underline; }
 .paste-mail { margin-top: 12px; padding: 16px; border-radius: 14px; background: var(--glass); border: 1px solid var(--edge); }
 .warnbox.serious { background: color-mix(in oklch, var(--warn) 24%, transparent); border: 1px solid var(--warn); }
+.pick-history { display: grid; gap: 8px; max-height: 240px; overflow: auto; padding: 4px 2px; }
+.pick-history .check span { overflow-wrap: anywhere; }
+.qr-wrap { display: flex; gap: 16px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.qr { border-radius: 12px; background: #fff; padding: 4px; border: 1px solid var(--edge); flex: none; }
+.bridge-help { display: grid; gap: 8px; margin-top: 4px; }
+.bridge-help .ok-line { margin: 0; }
+.bridge-help .ok-line::before { content: "✓ "; color: var(--ok, var(--acc)); }
+.bridge-tips { display: grid; gap: 10px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--edge); background: var(--glass); }
+.bridge-tips ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.addr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.addr-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+.addr-list .mono { overflow-wrap: anywhere; }
+.addr-list .c4 { grid-column: 1; }
+.addr-list .btn { grid-column: 2; grid-row: 1 / span 2; }
+.bridge-tips > .btn { justify-self: start; }

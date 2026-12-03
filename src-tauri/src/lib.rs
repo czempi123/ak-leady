@@ -10,6 +10,8 @@ use std::sync::Mutex;
 
 pub mod bridge;
 mod files;
+mod netcheck;
+mod notify;
 pub mod mcp;
 
 /// Délky souborů při posledním čtení; nezměněné soubory se znovu nečtou.
@@ -164,6 +166,41 @@ fn open_lead_folder(base: String, id: String, label: String) -> Result<(), Strin
     tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Uloží email uživatele pro ranní upozornění.
+#[tauri::command]
+fn profile_write(base: String, user_dir: String, profile: notify::Profile) -> Result<(), String> {
+    notify::write_profile(Path::new(&base), &user_dir, &profile)
+}
+
+#[tauri::command]
+fn profiles_read(base: String) -> Vec<notify::Profile> {
+    notify::read_profiles(Path::new(&base))
+}
+
+/// Zabere dnešní rozesílku upozornění (jen jeden počítač za den).
+#[tauri::command]
+fn notify_claim(base: String, today: String) -> Result<bool, String> {
+    notify::claim_day(Path::new(&base), &today)
+}
+
+/// Pošle email přes SMTP schránku kanceláře.
+#[tauri::command]
+async fn smtp_send(config: notify::SmtpConfig, to: String, subject: String, body: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || notify::send(&config, &to, &subject, &body)).await.map_err(|e| e.to_string())?
+}
+
+/// Proč se telefon nepřipojí: adresy PC, typ sítě a pravidla firewallu (jen Windows).
+#[tauri::command]
+async fn bridge_diagnose() -> Result<netcheck::Diagnosis, String> {
+    tauri::async_runtime::spawn_blocking(netcheck::diagnose).await.map_err(|e| e.to_string())?
+}
+
+/// Povolí port mostu ve firewallu Windows (Windows se zeptá na souhlas správce).
+#[tauri::command]
+async fn bridge_allow_firewall(port: u16) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || netcheck::allow(port)).await.map_err(|e| e.to_string())?
+}
+
 /// Otevře odkaz v prohlížeči (jen https).
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
@@ -231,6 +268,12 @@ pub fn run() {
             exe_path,
             backup_daily,
             open_lead_folder,
+            profile_write,
+            profiles_read,
+            notify_claim,
+            smtp_send,
+            bridge_diagnose,
+            bridge_allow_firewall,
             bridge::bridge_start,
             bridge::bridge_stop
         ])

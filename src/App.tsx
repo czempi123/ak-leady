@@ -8,7 +8,9 @@ import {
   checkBridgePin,
   createStorage,
   defaultSettings,
+  getBridgeError,
   getBridgeUrl,
+  onBridgeChange,
   getMode,
   getLastBackup,
   isDesktop,
@@ -23,12 +25,16 @@ import {
   type Settings,
 } from './platform'
 import { ConflictPage } from './ui/ConflictPage'
+import { NotifySettings } from './ui/NotifySettings'
+import { QrCode } from './ui/QrCode'
+import { runNotify } from './ui/notifyRunner'
 import { LeadDetail } from './ui/LeadDetail'
 import { LeadForm } from './ui/LeadForm'
 import { LeadList } from './ui/LeadList'
 import { Nav } from './ui/Nav'
 import { Overview } from './ui/Overview'
 import { ScanPage } from './ui/ScanPage'
+import { BridgeHelp } from './ui/BridgeHelp'
 import { RepoProvider, ToastProvider } from './ui/Providers'
 import { plural, useRepo, useRoute, useToast } from './ui/store'
 
@@ -55,6 +61,18 @@ function Main({ settings, onSettings }: { settings: Settings; onSettings: (s: Se
   useEffect(() => {
     if (isDesktop) void runBackup(settings.dataDir, todayLocal()).catch(() => undefined)
   }, [settings.dataDir])
+
+  // Ranní upozornění emailem (jen na počítači, který má rozesílání zapnuté).
+  useEffect(() => {
+    if (!isDesktop) return
+    const tick = () => void runNotify(repo, settings.dataDir).catch(() => undefined)
+    const first = setTimeout(tick, 15_000)
+    const timer = setInterval(tick, 5 * 60_000)
+    return () => {
+      clearTimeout(first)
+      clearInterval(timer)
+    }
+  }, [repo, settings.dataDir])
 
   // Most pro mobily se na tomto PC spouští sám, pokud je zapnutý.
   useEffect(() => {
@@ -189,6 +207,7 @@ function SettingsForm({
         )}
         {mode === 'browser' && <p className="c4" style={{ margin: 0 }}>Zkušební režim v prohlížeči: data zůstávají jen v tomto prohlížeči.</p>}
         {error && <div className="err">{error}</div>}
+        {embedded && mode === 'desktop' && <NotifySettings dataDir={s.dataDir} />}
         {embedded && mode === 'desktop' && <BridgeSettings dataDir={s.dataDir} />}
         {embedded && mode === 'desktop' && <ClaudeConnector user={s.user} dataDir={s.dataDir} />}
         {embedded && mode === 'desktop' && (
@@ -225,9 +244,20 @@ function randomPin(): string {
 function BridgeSettings({ dataDir }: { dataDir: string }) {
   const [c, setC] = useState<BridgeConfig>(loadBridgeConfig)
   const [url, setUrl] = useState(getBridgeUrl)
-  const [error, setError] = useState('')
+  const [shown, setShown] = useState('')
+  const [error, setError] = useState(getBridgeError)
+  // Most se spouští i sám při startu aplikace: adresu (nebo chybu) převezmeme, až bude.
+  useEffect(
+    () =>
+      onBridgeChange(() => {
+        setUrl(getBridgeUrl())
+        setError(getBridgeError())
+      }),
+    [],
+  )
   const apply = async (next: BridgeConfig) => {
     setError('')
+    setShown('')
     try {
       if (next.on) setUrl(await startBridge(next, dataDir))
       else {
@@ -251,16 +281,23 @@ function BridgeSettings({ dataDir }: { dataDir: string }) {
           <div className="bridge">
             <div>
               <span className="c4">Adresa pro telefon</span>
-              <strong className="mono">{url || 'spouštím…'}</strong>
+              <strong className="mono">{shown || url || 'spouštím…'}</strong>
             </div>
             <div>
               <span className="c4">PIN</span>
               <strong className="mono">{c.pin}</strong>
             </div>
           </div>
+          {url && (
+            <div className="qr-wrap">
+              <QrCode text={shown || url} />
+              <span className="b6">Namiřte fotoaparát telefonu na kód, otevře se adresa.</span>
+            </div>
+          )}
           <p className="b6" style={{ margin: '8px 0' }}>
-            Adresu otevřete v telefonu, zadejte jméno a PIN a přidejte si stránku na plochu. Pokud se Windows zeptá na bránu firewall, povolte privátní sítě.
+            Adresu otevřete v telefonu, zadejte jméno a PIN a přidejte si stránku na plochu.
           </p>
+          {url && isDesktop && <BridgeHelp url={shown || url} port={c.port} onPick={setShown} />}
           <div className="row-actions">
             <button type="button" className="btn g sm" onClick={() => void apply({ ...c, pin: randomPin() })}>
               Nový PIN
