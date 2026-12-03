@@ -1,27 +1,33 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { aresByIco, aresSearch, validIco, type AresSubject } from '../core/ares'
 import { findConflicts, parseParties } from '../core/conflict'
-import { addDays, calendarItem, findDuplicates, todayLocal } from '../core/leads'
+import { addWorkdays, calendarItem, findDuplicates, todayLocal } from '../core/leads'
+import { hasLegalForm, parseContactText } from '../core/quickadd'
 import { STAGES, type Lead, type Stage } from '../core/types'
 import { http, openCalendarItem } from '../platform'
 import { Icon } from './Icon'
 import { go, useRepo, useToast } from './store'
 
-export type Draft = Omit<Lead, 'id' | 'createdAt' | 'deleted' | 'tags' | 'research' | 'counterparties'> & { tags: string; counterparties: string }
+export type Draft = Omit<Lead, 'id' | 'createdAt' | 'deleted' | 'tags' | 'research' | 'counterparties' | 'quiet'> & { tags: string; counterparties: string }
 
 const FIELDS: [keyof Draft, string, string?, string?][] = [
   ['name', 'Jméno', 'text', 'Ing. Jana Nováková'],
-  ['role', 'Pozice', 'text', 'Jednatelka'],
   ['firm', 'Firma', 'text', 'Firma s.r.o.'],
-  ['ico', 'IČO', 'text', '12345678'],
-  ['email', 'Email', 'email'],
   ['tel', 'Telefon', 'tel'],
+  ['email', 'Email', 'email'],
+  ['met', 'Kde jsme se potkali', 'text', 'Podnikatelský večer HK'],
+  ['role', 'Pozice', 'text', 'Jednatelka'],
+  ['ico', 'IČO', 'text', '12345678'],
   ['web', 'Web', 'text', 'firma.cz'],
   ['obor', 'Obor', 'text', 'Strojírenství'],
-  ['met', 'Kde jsme se potkali', 'text', 'Podnikatelský večer HK'],
   ['metDate', 'Kdy', 'date'],
   ['tags', 'Štítky', 'text', 'smlouvy, pracovní právo'],
 ]
+/** Pole, která jsou vidět vždy. Ostatní se ukážou pod „Další údaje“, nebo když mají hodnotu. */
+const MAIN = new Set<keyof Draft>(['name', 'firm', 'tel', 'email', 'met'])
+/** Krok, který dostane každý nový kontakt, ať nikdo nezapadne. */
+export const FIRST_STEP = 'Ozvat se po setkání'
+const QUICK_KEYS = ['name', 'role', 'firm', 'ico', 'email', 'tel', 'web'] as const
 
 export function LeadForm({
   id,
@@ -49,7 +55,7 @@ export function LeadForm({
       ? { ...existing, tags: existing.tags.join(', '), counterparties: (existing.counterparties ?? []).join('\n') }
       : {
           name: '', role: '', firm: '', ico: '', email: '', tel: '', web: '', obor: '',
-          met: '', metDate: today, tags: '', counterparties: '', stage: 0, next: '', due: addDays(today, 3), dueTime: '', owner: repo.user,
+          met: '', metDate: today, tags: '', counterparties: '', stage: 0, next: FIRST_STEP, due: addWorkdays(today, 2), dueTime: '', owner: repo.user,
           ...initial,
         },
   )
@@ -57,6 +63,47 @@ export function LeadForm({
   const [tried, setTried] = useState(false)
   const set = (k: keyof Draft, v: string | number) => setD((cur) => ({ ...cur, [k]: v }))
   const [ares, setAres] = useState<{ busy: boolean; msg: string; list: AresSubject[] }>({ busy: false, msg: '', list: [] })
+  const [more, setMore] = useState(!!id)
+  const [quick, setQuick] = useState('')
+  /** Pole vyplněná z rychlého přidání nebo z ARES (zvýrazní se ke kontrole). */
+  const [auto, setAuto] = useState<string[]>([])
+
+  const applyQuick = (text: string) => {
+    setQuick(text)
+    const parsed = parseContactText(text)
+    setD((cur) => {
+      const next = { ...cur }
+      for (const k of QUICK_KEYS) {
+        // Přepíšeme jen prázdná pole a pole, která jsme sami vyplnili dřív; ruční úpravy zůstanou.
+        if (!cur[k] || auto.includes(k)) next[k] = parsed[k] ?? ''
+      }
+      return next
+    })
+    setAuto((cur) => [...new Set([...cur.filter((k) => !QUICK_KEYS.includes(k as (typeof QUICK_KEYS)[number])), ...QUICK_KEYS.filter((k) => parsed[k])])])
+  }
+
+  // ARES samo: firma s právní formou bez IČO, nebo platné IČO bez firmy. Jen když je výsledek jednoznačný.
+  const looked = useRef('')
+  useEffect(() => {
+    const firm = d.firm.trim()
+    const ico = d.ico.replace(/\D/g, '')
+    const key = !ico && firm.length >= 5 && hasLegalForm(firm) ? `f:${firm}` : !firm && validIco(ico) ? `i:${ico}` : ''
+    if (!key || key === looked.current) return
+    const t = setTimeout(() => {
+      looked.current = key
+      const found = key.startsWith('i:') ? aresByIco(http, ico).then((x) => (x ? [x] : [])) : aresSearch(http, firm, 2)
+      void found
+        .then((list) => {
+          if (list.length !== 1) return
+          const s = list[0]
+          setD((cur) => ({ ...cur, ico: cur.ico || s.ico, firm: cur.firm || s.firm }))
+          setAuto((cur) => [...new Set([...cur, key.startsWith('i:') ? 'firm' : 'ico'])])
+          setAres({ busy: false, msg: `ARES: ${s.firm}, ${s.address}`, list: [] })
+        })
+        .catch(() => undefined)
+    }, 900)
+    return () => clearTimeout(t)
+  }, [d.firm, d.ico])
 
   const pickAres = (s: AresSubject) => {
     setD((cur) => ({ ...cur, firm: s.firm, ico: s.ico }))
@@ -144,20 +191,38 @@ export function LeadForm({
       )}
       <section className="card glass r" style={{ ['--i' as string]: 1 }}>
         <form className="form" onSubmit={(e) => void submit(e)} noValidate>
-          {FIELDS.map(([k, label, type, ph]) => (
+          {!id && !initial && (
+            <div className="full quick">
+              <label htmlFor="f-quick">Rychlé přidání</label>
+              <textarea
+                id="f-quick"
+                className="f"
+                value={quick}
+                onChange={(e) => applyQuick(e.target.value)}
+                placeholder={'Vložte podpis z emailu nebo text vizitky, případně napište:\nJan Novák, Firma s.r.o., 777 123 456'}
+                autoFocus
+              />
+              <span className="c4">Údaje se vyplní samy, zkontrolujte je níže.</span>
+            </div>
+          )}
+          {FIELDS.filter(([k]) => MAIN.has(k) || more || (k !== 'metDate' && String(d[k] ?? '').trim())).map(([k, label, type, ph]) => (
             <div key={k}>
               <label htmlFor={`f-${k}`}>{label}</label>
               <input
                 id={`f-${k}`}
-                className={`f${tried && !valid && (k === 'name' || k === 'firm') ? ' bad' : ''}${aiKeys.includes(k) ? ' ai' : ''}`}
+                className={`f${tried && !valid && (k === 'name' || k === 'firm') ? ' bad' : ''}${aiKeys.includes(k) || auto.includes(k) ? ' ai' : ''}`}
                 type={type}
                 value={String(d[k] ?? '')}
                 placeholder={ph}
-                onChange={(e) => set(k, e.target.value)}
-                autoFocus={k === 'name' && !id}
+                onChange={(e) => {
+                  set(k, e.target.value)
+                  setAuto((cur) => cur.filter((x) => x !== k))
+                }}
+                autoFocus={k === 'name' && !id && !!initial}
               />
             </div>
           ))}
+          {more && (
           <div>
             <label htmlFor="f-owner">Vlastník</label>
             <input id="f-owner" className="f" list="owners" value={d.owner} onChange={(e) => set('owner', e.target.value)} />
@@ -167,6 +232,8 @@ export function LeadForm({
               ))}
             </datalist>
           </div>
+          )}
+          {(more || d.firm.trim() || d.ico.trim()) && (
           <div className="full row-actions">
             <button type="button" className="btn g sm" onClick={() => void lookupAres()} disabled={ares.busy || (!d.ico.trim() && d.firm.trim().length < 3)}>
               {ares.busy ? 'Hledám v ARES…' : d.ico.trim() ? 'Ověřit IČO v ARES' : 'Najít firmu v ARES'}
@@ -178,6 +245,12 @@ export function LeadForm({
               </button>
             ))}
           </div>
+          )}
+          {!more && (
+            <button type="button" className="linkbtn full" style={{ justifySelf: 'start', textAlign: 'left' }} onClick={() => setMore(true)}>
+              Další údaje: pozice, IČO, web, obor, štítky, protistrany, stav
+            </button>
+          )}
           {tried && !valid && <div className="err full">Vyplňte jméno nebo firmu.</div>}
           {dups.length > 0 && (
             <div className="warnbox">
@@ -191,6 +264,7 @@ export function LeadForm({
               ))}
             </div>
           )}
+          {more && (
           <div className="full">
             <label htmlFor="f-cp">Protistrany</label>
             <textarea
@@ -202,6 +276,7 @@ export function LeadForm({
               onChange={(e) => set('counterparties', e.target.value)}
             />
           </div>
+          )}
           {conflicts.length > 0 && (
             <div className={`warnbox full${conflicts.some((c) => c.serious) ? ' serious' : ''}`}>
               <b>Možný střet zájmů:</b>{' '}
@@ -214,6 +289,7 @@ export function LeadForm({
               . Ověřte ve spisové evidenci.
             </div>
           )}
+          {more && (
           <div className="full">
             <label>Stav</label>
             <div className="chips" style={{ margin: 0 }}>
@@ -224,6 +300,7 @@ export function LeadForm({
               ))}
             </div>
           </div>
+          )}
           <div className="full">
             <label htmlFor="f-next">Další krok</label>
             <input id="f-next" className="f" value={d.next} placeholder="Například poslat email s nabídkou" onChange={(e) => set('next', e.target.value)} />

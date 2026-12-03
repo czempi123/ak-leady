@@ -30,6 +30,8 @@ export interface Lead {
   research: string
   /** Protistrany (jedna na řádek, případně s IČO) pro kontrolu střetu zájmů. Nikdy se neposílají do AI. */
   counterparties: string[]
+  /** Do tohoto data (YYYY-MM-DD) nenabízet „Ozvat se znovu“. */
+  quiet: string
   /** Kdo z kanceláře lead vlastní. */
   owner: string
   createdAt: number

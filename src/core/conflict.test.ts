@@ -4,7 +4,7 @@ import type { Lead } from './types'
 
 const base: Lead = {
   id: '', name: '', role: '', firm: '', ico: '', web: '', obor: '', email: '', tel: '', met: '', metDate: '',
-  stage: 0, next: '', due: '', dueTime: '', tags: [], counterparties: [], research: '', owner: 'Eva', createdAt: 0, deleted: false,
+  stage: 0, next: '', due: '', dueTime: '', tags: [], counterparties: [], quiet: '', research: '', owner: 'Eva', createdAt: 0, deleted: false,
 }
 const lead = (p: Partial<Lead>): Lead => ({ ...base, ...p })
 

@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "ak-leady"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "lettre",
  "reqwest 0.12.28",

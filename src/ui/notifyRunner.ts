@@ -1,3 +1,4 @@
+import { reconnectList } from '../core/followup'
 import { buildTaskEmail, isTimeToSend } from '../core/notify'
 import { todayLocal } from '../core/leads'
 import type { Repo } from '../core/repo'
@@ -21,7 +22,7 @@ export async function runNotify(repo: Repo, dataDir: string, now = new Date()): 
   const errors: string[] = []
   for (const p of await readProfiles(dataDir)) {
     if (!p.notify || !p.email) continue
-    const mail = buildTaskEmail(p.name, repo.leads(), today, getBridgeUrl())
+    const mail = buildTaskEmail(p.name, repo.leads(), today, getBridgeUrl(), reconnectList(repo.leads(), repo.interactions(), p.name, today))
     if (!mail) continue
     try {
       await sendMail(c.smtp, p.email, mail.subject, mail.body)
