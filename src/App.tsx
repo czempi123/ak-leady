@@ -23,6 +23,8 @@ import {
   type Settings,
 } from './platform'
 import { ConflictPage } from './ui/ConflictPage'
+import { NotifySettings } from './ui/NotifySettings'
+import { runNotify } from './ui/notifyRunner'
 import { LeadDetail } from './ui/LeadDetail'
 import { LeadForm } from './ui/LeadForm'
 import { LeadList } from './ui/LeadList'
@@ -55,6 +57,18 @@ function Main({ settings, onSettings }: { settings: Settings; onSettings: (s: Se
   useEffect(() => {
     if (isDesktop) void runBackup(settings.dataDir, todayLocal()).catch(() => undefined)
   }, [settings.dataDir])
+
+  // Ranní upozornění emailem (jen na počítači, který má rozesílání zapnuté).
+  useEffect(() => {
+    if (!isDesktop) return
+    const tick = () => void runNotify(repo, settings.dataDir).catch(() => undefined)
+    const first = setTimeout(tick, 15_000)
+    const timer = setInterval(tick, 5 * 60_000)
+    return () => {
+      clearTimeout(first)
+      clearInterval(timer)
+    }
+  }, [repo, settings.dataDir])
 
   // Most pro mobily se na tomto PC spouští sám, pokud je zapnutý.
   useEffect(() => {
@@ -189,6 +203,7 @@ function SettingsForm({
         )}
         {mode === 'browser' && <p className="c4" style={{ margin: 0 }}>Zkušební režim v prohlížeči: data zůstávají jen v tomto prohlížeči.</p>}
         {error && <div className="err">{error}</div>}
+        {embedded && mode === 'desktop' && <NotifySettings dataDir={s.dataDir} />}
         {embedded && mode === 'desktop' && <BridgeSettings dataDir={s.dataDir} />}
         {embedded && mode === 'desktop' && <ClaudeConnector user={s.user} dataDir={s.dataDir} />}
         {embedded && mode === 'desktop' && (

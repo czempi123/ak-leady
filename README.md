@@ -29,7 +29,8 @@ O:\CRM\
 - Leady: hledání bez diakritiky, filtr podle stavu a „Moje“.
 - Detail: stav spolupráce, další krok s termínem a časem, „Hotovo“ zapíše splnění do historie a nabídne další krok, historie kontaktu.
 - Do kalendáře: Outlook (otevře termín s připomenutím 15 minut předem, časové pásmo Praha) a Google kalendář.
-- Emaily ze šablon: poděkování za setkání, návrh schůzky, zaslání nabídky, připomenutí, pozvánka na akci nebo vlastní text. Doplní firmu, akci a oblasti zájmu, otevře nový email v Outlooku, zapíše ho do historie a naplánuje další krok.
+- Emaily přes vaši AI: v detailu leadu zvolíte účel (poděkování, schůzka, nabídka, připomenutí, pozvánka, vlastní), napíšete body, které v emailu musí být, a případně zaškrtnete záznamy z historie nebo vložíte email, na který odpovídáte. Aplikace otevře vaši AI (ChatGPT, Claude…) se zadáním, odpověď vložíte zpět a email se otevře v Outlooku. Zapíše se do historie a naplánuje se další krok. Kontakty a protistrany do AI nejdou, z historie jen to, co zaškrtnete.
+- Ranní upozornění emailem: každý si v Nastavení zadá email. Jeden počítač v kanceláři (třeba ten s mostem) má nastavenou SMTP schránku kanceláře a ve zvolený čas pošle každému jeho úkoly na dnešek a po termínu. Za den se rozesílá jen jednou (značka v `O:\CRM\Upozorneni`). Heslo ke schránce zůstává jen na tom počítači.
 - Vložení emailu z Outlooku do historie: text přeposlaného emailu (od řádku Od:) se rozpozná včetně data, předmětu a směru (přijatý, odeslaný).
 - Zálohy: první počítač, který aplikaci daný den spustí, zkopíruje deníky do `O:\CRM\Zalohy\<datum>`. Drží se posledních 60 dní, datum poslední zálohy je v Nastavení.
 - Složky leadů: tlačítko Složka v detailu leadu otevře (a poprvé založí) `O:\CRM\Leady\<Firma – Jméno> (<id>)` pro vizitky, smlouvy a přílohy. Po přejmenování firmy se najde stejná složka.
@@ -86,6 +87,5 @@ Sestavení pro Windows dělá GitHub Actions (`.github/workflows/build.yml`) př
 
 ## Další kroky
 
-- Vlastní šablony emailů kanceláře.
 - Mobily i mimo kancelář (cloud nebo zabezpečený přístup zvenku).
 - Import seznamu klientů a protistran ze spisové evidence pro kontrolu střetu.

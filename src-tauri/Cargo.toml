@@ -1,6 +1,6 @@
 [package]
 name = "ak-leady"
-version = "0.6.0"
+version = "0.7.0"
 description = "Leady AK Třinec"
 edition = "2024"
 rust-version = "1.92"
@@ -19,6 +19,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1"
 unicode-normalization = "0.1"
 tiny_http = "0.12"
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "hostname", "rustls-tls"] }
 uuid = { version = "1", features = ["v4"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"] }
 

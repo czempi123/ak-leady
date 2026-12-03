@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterSend, historyText, isIncoming, mailtoUrl, parseMailDate, parsePastedEmail, TEMPLATES } from './emails'
+import { afterSend, buildEmailPrompt, historyText, parseEmailAnswer, isIncoming, mailtoUrl, parseMailDate, parsePastedEmail, TEMPLATES } from './emails'
 import type { Lead } from './types'
 
 const lead: Lead = {
@@ -56,5 +56,36 @@ describe('Vložený email', () => {
     expect(parseMailDate('Wed, 2 Dec 2026 09:12:00 +0100')).toBe('2026-12-02')
     expect(parseMailDate('pondělí 30. listopadu 2026')).toBe('2026-11-30')
     expect(parseMailDate('nesmysl')).toBe('')
+  })
+})
+
+describe('Email přes AI', () => {
+  it('zadání obsahuje účel, body a údaje o firmě, ne kontakty, historii ani protistrany', () => {
+    const p = buildEmailPrompt({
+      lead: { ...lead, counterparties: ['Tajná Protistrana a.s.'], tel: '+420 777 111 222', research: 'tajná rešerše' },
+      purpose: 'Zaslání nabídky',
+      points: 'cena 2 500 Kč/h, audit do konce ledna',
+      user: 'Eva Malá',
+      reply: 'Dobrý den, pošlete nabídku.',
+    })
+    expect(p).toContain('Účel emailu: Zaslání nabídky')
+    expect(p).toContain('cena 2 500 Kč/h')
+    expect(p).toContain('Firma: Beskyd Steel s.r.o.')
+    expect(p).toContain('Naše oblasti zájmu: M&A')
+    expect(p).toContain('Dobrý den, pošlete nabídku.')
+    for (const secret of ['p.novakova@', '777', 'Protistrana', 'tajná rešerše', 'ukázka', 'Z dosavadního']) expect(p).not.toContain(secret)
+  })
+
+  it('z historie pošle jen vybrané záznamy, seřazené podle data', () => {
+    const ia = (date: string, text: string) => ({ id: date, leadId: 'L', date, channel: 'Schůzka', text, author: 'Eva', createdAt: 0, deleted: false })
+    const p = buildEmailPrompt({ lead, purpose: 'Návrh schůzky', points: '', user: 'Eva', history: [ia('2026-12-01', 'Chtějí audit\nsmluv'), ia('2026-11-20', 'První setkání')] })
+    expect(p).toContain('Z dosavadního kontaktu (vybrané záznamy):\n- 2026-11-20 Schůzka: První setkání\n- 2026-12-01 Schůzka: Chtějí audit smluv')
+  })
+
+  it('přečte odpověď AI v různých tvarech', () => {
+    expect(parseEmailAnswer('Předmět: Nabídka\n\nDobrý den,\nposílám.')).toEqual({ subject: 'Nabídka', body: 'Dobrý den,\nposílám.' })
+    expect(parseEmailAnswer('Jasně, tady je:\n```\n**Předmět:** Schůzka\n\nText:\nDobrý den\n```')).toEqual({ subject: 'Schůzka', body: 'Dobrý den' })
+    expect(parseEmailAnswer('Subject: Hi\nBody text')).toEqual({ subject: 'Hi', body: 'Body text' })
+    expect(parseEmailAnswer('Jen text bez předmětu')).toEqual({ subject: '', body: 'Jen text bez předmětu' })
   })
 })

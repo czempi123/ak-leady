@@ -216,3 +216,50 @@ export async function runBackup(dataDir: string, today: string): Promise<string>
 export function openLeadFolder(dataDir: string, id: string, label: string): Promise<void> {
   return invoke('open_lead_folder', { base: dataDir, id, label })
 }
+
+// ---------- ranní upozornění emailem ----------
+
+export interface SmtpConfig {
+  host: string
+  port: number
+  security: 'starttls' | 'tls' | 'none'
+  user: string
+  pass: string
+  from: string
+}
+
+/** Rozesílání na tomto PC (jen jeden počítač v kanceláři). Heslo zůstává jen na tomto PC. */
+export interface NotifyConfig {
+  on: boolean
+  time: string
+  smtp: SmtpConfig
+  last?: { day: string; sent: number; errors: string[] }
+}
+
+export interface Profile {
+  name: string
+  email: string
+  notify: boolean
+}
+
+const NOTIFY_KEY = 'ak-leady:notify'
+
+export function loadNotifyConfig(): NotifyConfig {
+  try {
+    const c = JSON.parse(localStorage.getItem(NOTIFY_KEY) ?? 'null') as NotifyConfig | null
+    if (c?.smtp) return c
+  } catch {
+    /* výchozí */
+  }
+  return { on: false, time: '07:30', smtp: { host: '', port: 587, security: 'starttls', user: '', pass: '', from: '' } }
+}
+
+export function saveNotifyConfig(c: NotifyConfig): void {
+  localStorage.setItem(NOTIFY_KEY, JSON.stringify(c))
+}
+
+export const readProfiles = (dataDir: string) => invoke<Profile[]>('profiles_read', { base: dataDir })
+export const writeProfile = (dataDir: string, user: string, profile: Profile) =>
+  invoke<void>('profile_write', { base: dataDir, userDir: userDir(user), profile })
+export const claimNotifyDay = (dataDir: string, today: string) => invoke<boolean>('notify_claim', { base: dataDir, today })
+export const sendMail = (config: SmtpConfig, to: string, subject: string, body: string) => invoke<void>('smtp_send', { config, to, subject, body })
