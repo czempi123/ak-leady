@@ -8,7 +8,9 @@ import {
   checkBridgePin,
   createStorage,
   defaultSettings,
+  getBridgeError,
   getBridgeUrl,
+  onBridgeChange,
   getMode,
   getLastBackup,
   isDesktop,
@@ -32,6 +34,7 @@ import { LeadList } from './ui/LeadList'
 import { Nav } from './ui/Nav'
 import { Overview } from './ui/Overview'
 import { ScanPage } from './ui/ScanPage'
+import { BridgeHelp } from './ui/BridgeHelp'
 import { RepoProvider, ToastProvider } from './ui/Providers'
 import { plural, useRepo, useRoute, useToast } from './ui/store'
 
@@ -241,9 +244,20 @@ function randomPin(): string {
 function BridgeSettings({ dataDir }: { dataDir: string }) {
   const [c, setC] = useState<BridgeConfig>(loadBridgeConfig)
   const [url, setUrl] = useState(getBridgeUrl)
-  const [error, setError] = useState('')
+  const [shown, setShown] = useState('')
+  const [error, setError] = useState(getBridgeError)
+  // Most se spouští i sám při startu aplikace: adresu (nebo chybu) převezmeme, až bude.
+  useEffect(
+    () =>
+      onBridgeChange(() => {
+        setUrl(getBridgeUrl())
+        setError(getBridgeError())
+      }),
+    [],
+  )
   const apply = async (next: BridgeConfig) => {
     setError('')
+    setShown('')
     try {
       if (next.on) setUrl(await startBridge(next, dataDir))
       else {
@@ -267,7 +281,7 @@ function BridgeSettings({ dataDir }: { dataDir: string }) {
           <div className="bridge">
             <div>
               <span className="c4">Adresa pro telefon</span>
-              <strong className="mono">{url || 'spouštím…'}</strong>
+              <strong className="mono">{shown || url || 'spouštím…'}</strong>
             </div>
             <div>
               <span className="c4">PIN</span>
@@ -276,13 +290,14 @@ function BridgeSettings({ dataDir }: { dataDir: string }) {
           </div>
           {url && (
             <div className="qr-wrap">
-              <QrCode text={url} />
+              <QrCode text={shown || url} />
               <span className="b6">Namiřte fotoaparát telefonu na kód, otevře se adresa.</span>
             </div>
           )}
           <p className="b6" style={{ margin: '8px 0' }}>
-            Adresu otevřete v telefonu, zadejte jméno a PIN a přidejte si stránku na plochu. Pokud se Windows zeptá na bránu firewall, povolte privátní sítě.
+            Adresu otevřete v telefonu, zadejte jméno a PIN a přidejte si stránku na plochu.
           </p>
+          {url && isDesktop && <BridgeHelp url={shown || url} port={c.port} onPick={setShown} />}
           <div className="row-actions">
             <button type="button" className="btn g sm" onClick={() => void apply({ ...c, pin: randomPin() })}>
               Nový PIN

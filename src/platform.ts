@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { HttpFn, HttpResponse } from './core/ares'
+import type { NetDiagnosis } from './core/netcheck'
 import { buildIcs, icsFileName, type CalendarItem } from './core/ics'
 import { BrowserStorage, groupByFile, parseLines, toLines, userDir, type JournalStorage } from './core/storage'
 import type { ChangeEvent } from './core/types'
@@ -154,18 +155,44 @@ export function saveBridgeConfig(c: BridgeConfig): void {
 }
 
 let bridgeUrl = ''
+let bridgeError = ''
+const bridgeListeners = new Set<() => void>()
+const bridgeChanged = () => bridgeListeners.forEach((f) => f())
 /** Adresa běžícího mostu, nebo prázdný řetězec. */
 export const getBridgeUrl = () => bridgeUrl
+/** Proč se most nespustil (např. obsazený port), nebo prázdný řetězec. */
+export const getBridgeError = () => bridgeError
+/** Upozorní na spuštění nebo zastavení mostu (i automatické při startu aplikace). */
+export function onBridgeChange(f: () => void): () => void {
+  bridgeListeners.add(f)
+  return () => {
+    bridgeListeners.delete(f)
+  }
+}
 
 /** Spustí (nebo restartuje) most a vrátí adresu pro mobily. */
 export async function startBridge(c: BridgeConfig, dataDir: string): Promise<string> {
-  bridgeUrl = await invoke<string>('bridge_start', { port: c.port, pin: c.pin, base: dataDir })
+  try {
+    bridgeUrl = await invoke<string>('bridge_start', { port: c.port, pin: c.pin, base: dataDir })
+    bridgeError = ''
+  } catch (e) {
+    bridgeError = String(e)
+    throw e
+  } finally {
+    bridgeChanged()
+  }
   return bridgeUrl
 }
+
+/** Kontrola adres, typu sítě a firewallu (Windows, bez oprávnění správce). */
+export const diagnoseBridge = () => invoke<NetDiagnosis>('bridge_diagnose')
+/** Povolí port mostu ve firewallu. Windows se zeptá na souhlas správce. */
+export const allowBridgeFirewall = (port: number) => invoke<void>('bridge_allow_firewall', { port })
 
 export async function stopBridge(): Promise<void> {
   await invoke('bridge_stop')
   bridgeUrl = ''
+  bridgeChanged()
 }
 
 /** Otevře termín v Outlooku (desktop) nebo stáhne .ics (prohlížeč). */

@@ -10,6 +10,7 @@ use std::sync::Mutex;
 
 pub mod bridge;
 mod files;
+mod netcheck;
 mod notify;
 pub mod mcp;
 
@@ -188,6 +189,18 @@ async fn smtp_send(config: notify::SmtpConfig, to: String, subject: String, body
     tauri::async_runtime::spawn_blocking(move || notify::send(&config, &to, &subject, &body)).await.map_err(|e| e.to_string())?
 }
 
+/// Proč se telefon nepřipojí: adresy PC, typ sítě a pravidla firewallu (jen Windows).
+#[tauri::command]
+async fn bridge_diagnose() -> Result<netcheck::Diagnosis, String> {
+    tauri::async_runtime::spawn_blocking(netcheck::diagnose).await.map_err(|e| e.to_string())?
+}
+
+/// Povolí port mostu ve firewallu Windows (Windows se zeptá na souhlas správce).
+#[tauri::command]
+async fn bridge_allow_firewall(port: u16) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || netcheck::allow(port)).await.map_err(|e| e.to_string())?
+}
+
 /// Otevře odkaz v prohlížeči (jen https).
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
@@ -259,6 +272,8 @@ pub fn run() {
             profiles_read,
             notify_claim,
             smtp_send,
+            bridge_diagnose,
+            bridge_allow_firewall,
             bridge::bridge_start,
             bridge::bridge_stop
         ])

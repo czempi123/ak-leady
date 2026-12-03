@@ -46,8 +46,10 @@ O:\CRM\
 Jeden počítač v kanceláři (třeba ten, který bývá celý den zapnutý) zpřístupní aplikaci telefonům na Wi-Fi kanceláře:
 
 1. V aplikaci na tom počítači otevřete Nastavení a v části Mobily klikněte na Zapnout pro mobily. Ukáže se adresa (např. `http://192.168.1.20:8787`) a šestimístný PIN.
-2. Pokud se Windows zeptá na bránu firewall, povolte privátní sítě.
-3. V telefonu na Wi-Fi kanceláře otevřete adresu, zadejte své jméno a PIN a přidejte si stránku na plochu.
+2. Aplikace sama zkontroluje bránu Windows Firewall. Když telefony nepustí, ukáže tlačítko Povolit ve firewallu (Windows se zeptá na souhlas správce). Pravidlo „AK Leady most“ povolí port jen z místních sítí.
+3. V telefonu na Wi-Fi kanceláře otevřete adresu (nebo načtěte QR kód), zadejte své jméno a PIN a přidejte si stránku na plochu.
+
+Když telefon hlásí, že server neodpovídá: v Nastavení pod adresou klikněte na Telefon se nepřipojí?. Ukážou se všechny adresy počítače (když má víc síťových karet nebo VPN, adresa může vést jinam) a co zkontrolovat: stejná Wi-Fi, ne síť pro hosty, a jestli Wi-Fi nebrání zařízením vidět se navzájem.
 
 Telefon čte deníky všech a zapisuje do deníku svého uživatele na O disku, stejně jako desktopová aplikace. Přes most jde i dohledání v ARES. Most se po spuštění aplikace zapne sám, dokud ho nevypnete.
 

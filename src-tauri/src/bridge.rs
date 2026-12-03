@@ -29,9 +29,13 @@ pub(crate) struct Config {
 
 /// Adresa tohoto PC v místní síti (nic se neodesílá, jen se zjistí výchozí rozhraní).
 fn lan_ip() -> Option<String> {
-    let s = UdpSocket::bind("0.0.0.0:0").ok()?;
-    s.connect("10.255.255.255:1").ok()?;
-    Some(s.local_addr().ok()?.ip().to_string())
+    // Rozhraní s výchozí cestou (Wi-Fi/Ethernet), ne VPN nebo virtuální adaptér.
+    ["8.8.8.8:53", "10.255.255.255:1"].iter().find_map(|t| {
+        let s = UdpSocket::bind("0.0.0.0:0").ok()?;
+        s.connect(t).ok()?;
+        let ip = s.local_addr().ok()?.ip();
+        (!ip.is_unspecified() && !ip.is_loopback()).then(|| ip.to_string())
+    })
 }
 
 fn header<'a>(req: &'a tiny_http::Request, name: &'static str) -> Option<&'a str> {
