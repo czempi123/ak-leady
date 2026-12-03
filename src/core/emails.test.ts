@@ -4,7 +4,7 @@ import type { Lead } from './types'
 
 const lead: Lead = {
   id: 'L', name: 'Ing. Petra Nováková', role: '', firm: 'Beskyd Steel s.r.o.', ico: '', web: '', obor: '', email: 'p.novakova@beskyd.example', tel: '',
-  met: 'Raut HK Ostrava', metDate: '', stage: 0, next: '', due: '', dueTime: '', tags: ['M&A', 'ukázka'], research: '', owner: 'Eva', createdAt: 0, deleted: false,
+  met: 'Raut HK Ostrava', metDate: '', stage: 0, next: '', due: '', dueTime: '', tags: ['M&A', 'ukázka'], counterparties: [], research: '', owner: 'Eva', createdAt: 0, deleted: false,
 }
 
 describe('Šablony emailů', () => {

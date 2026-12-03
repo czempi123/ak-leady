@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 pub mod bridge;
+mod files;
 pub mod mcp;
 
 /// Délky souborů při posledním čtení; nezměněné soubory se znovu nečtou.
@@ -150,6 +151,19 @@ fn open_ics(file: String, content: String) -> Result<(), String> {
     tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Jednou denně záloha deníků do `Zalohy\<datum>` vedle složky dat. Vrací datum poslední zálohy.
+#[tauri::command]
+fn backup_daily(base: String, today: String) -> Result<String, String> {
+    files::backup_daily(Path::new(&base), &today)
+}
+
+/// Otevře (a případně založí) složku leadu v `Leady` vedle složky dat.
+#[tauri::command]
+fn open_lead_folder(base: String, id: String, label: String) -> Result<(), String> {
+    let path = files::lead_folder(Path::new(&base), &id, &label)?;
+    tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| e.to_string())
+}
+
 /// Otevře odkaz v prohlížeči (jen https).
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
@@ -215,6 +229,8 @@ pub fn run() {
             open_url,
             http_request,
             exe_path,
+            backup_daily,
+            open_lead_folder,
             bridge::bridge_start,
             bridge::bridge_stop
         ])

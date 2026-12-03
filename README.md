@@ -12,8 +12,8 @@ O:\CRM\
   _data\
     jan_novak\2026-12.jsonl    deník změn Jana Nováka
     eva_mala\2026-12.jsonl     deník změn Evy Malé
-  Leady\                  (připraveno) složky leadů: vizitky, přílohy
-  Zalohy\                 (připraveno) noční zálohy
+  Leady\                  složka pro každý lead (tlačítko Složka v detailu leadu)
+  Zalohy\2026-12-02\       denní zálohy deníků, drží se 60 dní
 ```
 
 - Každá změna (nový lead, úprava pole, zápis do historie) je jeden řádek v deníku toho, kdo ji udělal. Nikdo nezapisuje do cizího souboru, takže dva počítače se na síťovém disku nikdy nepřepíšou.
@@ -31,6 +31,9 @@ O:\CRM\
 - Do kalendáře: Outlook (otevře termín s připomenutím 15 minut předem, časové pásmo Praha) a Google kalendář.
 - Emaily ze šablon: poděkování za setkání, návrh schůzky, zaslání nabídky, připomenutí, pozvánka na akci nebo vlastní text. Doplní firmu, akci a oblasti zájmu, otevře nový email v Outlooku, zapíše ho do historie a naplánuje další krok.
 - Vložení emailu z Outlooku do historie: text přeposlaného emailu (od řádku Od:) se rozpozná včetně data, předmětu a směru (přijatý, odeslaný).
+- Zálohy: první počítač, který aplikaci daný den spustí, zkopíruje deníky do `O:\CRM\Zalohy\<datum>`. Drží se posledních 60 dní, datum poslední zálohy je v Nastavení.
+- Složky leadů: tlačítko Složka v detailu leadu otevře (a poprvé založí) `O:\CRM\Leady\<Firma – Jméno> (<id>)` pro vizitky, smlouvy a přílohy. Po přejmenování firmy se najde stejná složka.
+- Střet zájmů: u leadu se evidují protistrany. Při zadávání aplikace upozorní, když je nový subjekt protistranou našeho klienta nebo leadu, nebo když je jeho protistrana náš klient. Rychlá kontrola libovolné firmy nebo osoby je v Leady → Střet zájmů. Prohledává jen tuto evidenci, spisovou evidenci kanceláře nenahrazuje. Protistrany se nikdy neposílají do AI.
 - Kontrola duplicit při zadávání (email, telefon, jméno ve firmě, IČO).
 - Sken vizitek přes vlastní AI, bez API klíče: aplikace otevře ChatGPT, Claude nebo jinou AI se zadáním, do konverzace přetáhnete fotky vizitek (i více najednou) a odpověď vložíte zpět. Každou vizitku pak zkontrolujete a uložíte.
 - ARES: ověření IČO (včetně kontrolního součtu) a dohledání firmy podle názvu.
@@ -85,5 +88,4 @@ Sestavení pro Windows dělá GitHub Actions (`.github/workflows/build.yml`) př
 
 - Vlastní šablony emailů kanceláře.
 - Mobily i mimo kancelář (cloud nebo zabezpečený přístup zvenku).
-- Noční zálohy do `O:\CRM\Zalohy`, složky leadů v `O:\CRM\Leady`.
-- Kontrola střetu zájmů.
+- Import seznamu klientů a protistran ze spisové evidence pro kontrolu střetu.

@@ -200,3 +200,19 @@ export const http: HttpFn = async (req) => {
   const res = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body })
   return { status: res.status, body: await res.text() }
 }
+
+let lastBackup = ''
+/** Datum poslední zálohy deníků (jen desktop), nebo prázdný řetězec. */
+export const getLastBackup = () => lastBackup
+
+/** Jednou denně zazálohuje deníky do O:\CRM\Zalohy. Na mobilu a v prohlížeči nic nedělá. */
+export async function runBackup(dataDir: string, today: string): Promise<string> {
+  if (!isDesktop) return ''
+  lastBackup = await invoke<string>('backup_daily', { base: dataDir, today })
+  return lastBackup
+}
+
+/** Otevře složku leadu v O:\CRM\Leady (založí ji, když chybí). */
+export function openLeadFolder(dataDir: string, id: string, label: string): Promise<void> {
+  return invoke('open_lead_folder', { base: dataDir, id, label })
+}

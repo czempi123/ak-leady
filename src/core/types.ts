@@ -28,6 +28,8 @@ export interface Lead {
   tags: string[]
   /** Výsledek AI rešerše vložený uživatelem. */
   research: string
+  /** Protistrany (jedna na řádek, případně s IČO) pro kontrolu střetu zájmů. Nikdy se neposílají do AI. */
+  counterparties: string[]
   /** Kdo z kanceláře lead vlastní. */
   owner: string
   createdAt: number

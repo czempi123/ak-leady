@@ -4,7 +4,7 @@ import type { Interaction, Lead } from './types'
 
 const base: Lead = {
   id: '', name: '', role: '', firm: '', ico: '', web: '', obor: '', email: 'x@y.cz', tel: '+420 1', met: '', metDate: '',
-  stage: 0, next: '', due: '', dueTime: '', tags: [], research: '', owner: 'Eva', createdAt: 0, deleted: false,
+  stage: 0, next: '', due: '', dueTime: '', tags: [], counterparties: [], research: '', owner: 'Eva', createdAt: 0, deleted: false,
 }
 const lead = (p: Partial<Lead>): Lead => ({ ...base, ...p })
 const ia = (p: Partial<Interaction>): Interaction => ({ id: Math.random().toString(), leadId: '', date: '', channel: 'Telefon', text: '', author: 'Eva', createdAt: 0, deleted: false, ...p })
